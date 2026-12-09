@@ -7,6 +7,18 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.6
+
+- **Cache-first**: daftar CCTV tersimpan di SQLite dan langsung tampil saat aplikasi
+  dibuka; jaringan hanya menyegarkan di latar. Auto-test massal dihapus (hanya kartu
+  terlihat yang diuji, Ping penuh lewat tombol) — kota besar tidak lagi lemot.
+- **Sragen**: titik-titik ATCS Dishub &amp; Diskominfo Sragen (via YouTube Live resmi)
+  kini terdaftar; wilayah tanpa kamera aktif otomatis menampilkan semua.
+- **Player**: tombol "Buka" ke web lain dihapus, judul membungkus 2 baris,
+  ping hanya di subjudul atas (tidak diduplikasi di insight cuaca).
+- **Dialog Perbarui**: kartu putih keabu lembut beradius, changelog bullet berjarak
+  yang bisa di-scroll dengan teks lebih kecil — tanpa simbol markdown.
+
 ## Fitur v1.5
 
 - **Player ikut tema terang**: topbar & bar bawah putih (judul terbaca), plus menu
@@ -83,7 +95,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.5.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.6.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)

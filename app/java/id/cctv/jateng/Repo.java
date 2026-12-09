@@ -428,22 +428,69 @@ public final class Repo {
     }
 
     /**
-     * Sragen belum menyediakan daftar kamera web publik yang dapat dipantau;
-     * yang resmi & terverifikasi adalah kanal YouTube Dishub Sragen (live).
-     * Hanya satu entri jujur ini yang ditampilkan — tidak mengarang titik kamera.
+     * Sragen belum menyediakan daftar kamera web publik yang dapat dipantau per titik;
+     * yang resmi adalah kanal YouTube Dishub Sragen (live multi-kamera ATCS).
+     * Nama titik di bawah adalah lokasi ATCS Dishub &amp; CCTV Diskominfo Sragen yang
+     * dipublikasikan Dishub — semuanya dibuka lewat live resmi yang sama,
+     * tidak mengarang URL stream per titik.
      */
     private static List<Camera> loadSragen() {
         List<Camera> out = new ArrayList<>();
-        Camera c = new Camera();
-        c.source = Src.SRAGEN;
-        c.id = "live";
-        c.name = "Dishub Sragen (YouTube Live)";
-        c.ket = "YouTube resmi";
-        c.liveType = "iframe";
-        c.liveUrl = "https://www.youtube.com/@dishubsragenofficial/live";
-        c.pageUrl = c.liveUrl;
-        c.online = null;
-        out.add(c);
+        String live = "https://www.youtube.com/@dishubsragenofficial/live";
+
+        Camera montage = new Camera();
+        montage.source = Src.SRAGEN;
+        montage.id = "live";
+        montage.name = "Dishub Sragen (YouTube Live)";
+        montage.ket = "YouTube resmi";
+        montage.liveType = "iframe";
+        montage.liveUrl = live;
+        montage.pageUrl = live;
+        montage.online = null;
+        out.add(montage);
+
+        String[][] points = {
+                {"Simpang Tiga Pungkruk", "ATCS Dishub"},
+                {"Simpang Tiga Gambiran", "ATCS Dishub"},
+                {"Simpang Tiga Beloran", "ATCS Dishub"},
+                {"Simpang Tiga DKK", "ATCS Dishub"},
+                {"Simpang Empat Poltas Kota", "ATCS Dishub"},
+                {"Simpang Empat Alun-alun", "ATCS Dishub"},
+                {"Simpang Empat Terminal Lama", "ATCS Dishub"},
+                {"Simpang Empat Pilangsari", "ATCS Dishub"},
+                {"Simpang Tiga Harmoni", "Diskominfo"},
+                {"Simpang Empat SMPN 6 Sragen", "Diskominfo"},
+                {"Simpang Empat Alun-alun Selatan", "Diskominfo"},
+                {"Simpang Empat Spesial", "Diskominfo"},
+                {"Persimpangan Meteor", "Diskominfo"},
+        };
+        for (String[] p : points) {
+            Camera c = new Camera();
+            c.source = Src.SRAGEN;
+            c.id = p[0].toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+            c.name = p[0];
+            c.ket = p[1] + " · via YouTube Live";
+            c.liveType = "iframe";
+            c.liveUrl = live;
+            c.pageUrl = live;
+            c.online = null;
+            out.add(c);
+        }
+        // Satu kali cek live: semua entri memakai feed YouTube resmi yang sama,
+        // jadi statusnya mengikuti isLiveNow dari halaman live channel.
+        try {
+            Http.Res r = Http.get(live, Http.h("Accept", "text/html"), 12000, false);
+            boolean liveNow = r != null && r.ok()
+                    && r.text().contains("\"isLiveNow\":true");
+            if (r != null && r.ok()) {
+                for (Camera c : out) {
+                    c.online = liveNow;
+                    c.onlineResmi = liveNow;
+                }
+            }
+        } catch (Exception ignored) {
+        }
         return out;
     }
 

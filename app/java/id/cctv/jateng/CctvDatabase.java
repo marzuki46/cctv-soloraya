@@ -26,7 +26,7 @@ import java.util.Set;
 public final class CctvDatabase extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "cctv_jateng.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     private static CctvDatabase instance;
 
@@ -56,6 +56,10 @@ public final class CctvDatabase extends SQLiteOpenHelper {
                 + "lng REAL,"
                 + "youtube TEXT,"
                 + "twitch TEXT,"
+                + "live_type TEXT,"
+                + "live_url TEXT,"
+                + "page_url TEXT,"
+                + "ket TEXT,"
                 + "last_seen INTEGER NOT NULL DEFAULT 0,"
                 + "updated_at INTEGER NOT NULL DEFAULT 0)");
 
@@ -95,6 +99,14 @@ public final class CctvDatabase extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE cameras ADD COLUMN youtube TEXT");
             db.execSQL("ALTER TABLE cameras ADD COLUMN twitch TEXT");
         }
+        if (oldVersion < 3) {
+            // v3: cache-first — simpan tipe & URL stream agar daftar dari SQLite
+            // bisa langsung diputar/ditampilkan tanpa menunggu jaringan.
+            db.execSQL("ALTER TABLE cameras ADD COLUMN live_type TEXT");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN live_url TEXT");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN page_url TEXT");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN ket TEXT");
+        }
     }
 
     /* ------------------------------------------------------------ kamera */
@@ -130,6 +142,10 @@ public final class CctvDatabase extends SQLiteOpenHelper {
         v.put("lng", c.hasCoords() ? c.lng : null);
         v.put("youtube", c.youtubeUrl == null ? "" : c.youtubeUrl);
         v.put("twitch", c.twitchUrl == null ? "" : c.twitchUrl);
+        v.put("live_type", c.liveType == null ? "" : c.liveType);
+        v.put("live_url", c.liveUrl == null ? "" : c.liveUrl);
+        v.put("page_url", c.pageUrl == null ? "" : c.pageUrl);
+        v.put("ket", c.ket == null ? "" : c.ket);
         v.put("last_seen", System.currentTimeMillis());
         v.put("updated_at", System.currentTimeMillis());
         db.insertWithOnConflict("cameras", null, v, SQLiteDatabase.CONFLICT_REPLACE);
@@ -148,13 +164,26 @@ public final class CctvDatabase extends SQLiteOpenHelper {
     }
 
     public synchronized List<Camera> allCameras() {
+        return queryCameras(null);
+    }
+
+    /** Daftar satu kota dari cache SQLite (untuk tampil instan saat Beranda dibuka). */
+    public synchronized List<Camera> allCamerasFor(String source) {
+        if (source == null) return new ArrayList<>();
+        return queryCameras(source);
+    }
+
+    private List<Camera> queryCameras(String source) {
         List<Camera> out = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
+        String selection = source == null ? null : "source=?";
+        String[] args = source == null ? null : new String[]{source};
         Cursor cur = db.query("cameras",
                 new String[]{"cam_key", "source", "cam_id", "name", "online",
                         "ping_ms", "enabled", "favorite", "last_seen",
-                        "lat", "lng", "youtube", "twitch"},
-                null, null, null, null, "source ASC, name ASC", null);
+                        "lat", "lng", "youtube", "twitch",
+                        "live_type", "live_url", "page_url", "ket"},
+                selection, args, null, null, "name ASC", null);
         try {
             while (cur.moveToNext()) {
                 Camera c = new Camera();
@@ -169,12 +198,37 @@ public final class CctvDatabase extends SQLiteOpenHelper {
                 if (!cur.isNull(10)) c.lng = cur.getDouble(10);
                 c.youtubeUrl = cur.isNull(11) ? "" : cur.getString(11);
                 c.twitchUrl = cur.isNull(12) ? "" : cur.getString(12);
+                c.liveType = cur.isNull(13) ? "" : cur.getString(13);
+                c.liveUrl = cur.isNull(14) ? "" : cur.getString(14);
+                c.pageUrl = cur.isNull(15) ? "" : cur.getString(15);
+                c.ket = cur.isNull(16) ? "" : cur.getString(16);
+                fillLiveDefaults(c);
                 out.add(c);
             }
         } finally {
             cur.close();
         }
         return out;
+    }
+
+    /** Baris lama (v2) belum punya URL stream: reka dari pola sumbernya. */
+    private static void fillLiveDefaults(Camera c) {
+        if (c.liveType != null && !c.liveType.isEmpty()) return;
+        if (Src.SUKOHARJO.equals(c.source)) {
+            c.liveType = "mjpeg";
+            c.liveUrl = c.id;
+            if (c.pageUrl == null || c.pageUrl.isEmpty()) c.pageUrl = Repo.SUKO_SITE + "/";
+        } else if (Src.SOLO.equals(c.source)) {
+            c.liveType = "flv";
+            if (c.liveUrl == null || c.liveUrl.isEmpty()) c.liveUrl = "";
+            c.pageUrl = Repo.SOLO_PAGE;
+        } else if (Src.WONOGIRI.equals(c.source)) {
+            c.liveType = "iframe";
+            if (c.liveUrl == null || c.liveUrl.isEmpty()) c.liveUrl = Repo.WONO_PAGE;
+            if (c.pageUrl == null || c.pageUrl.isEmpty()) c.pageUrl = c.liveUrl;
+        } else {
+            c.liveType = "iframe";
+        }
     }
 
     public synchronized Set<String> disabledCameraKeys() {

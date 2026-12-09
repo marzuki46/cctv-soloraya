@@ -203,6 +203,7 @@ public final class UpdateFlow {
             while (hashes < line.length() && line.charAt(hashes) == '#') hashes++;
             if (hashes >= 1 && hashes <= 6 && line.length() > hashes
                     && line.charAt(hashes) == ' ') {
+                if (sb.length() > 0) sb.append("\n");
                 String text = line.substring(hashes + 1).trim();
                 int start = sb.length();
                 appendInline(sb, text, dark, accent);
@@ -223,7 +224,7 @@ public final class UpdateFlow {
                 sb.append("•  ");
                 appendInline(sb, text, dark, accent);
                 int end = sb.length();
-                sb.setSpan(new BulletSpan(14), start, end,
+                sb.setSpan(new BulletSpan(18), start, end,
                         Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.append("\n");
                 continue;

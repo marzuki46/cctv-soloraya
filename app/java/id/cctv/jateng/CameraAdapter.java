@@ -117,7 +117,7 @@ public class CameraAdapter extends BaseAdapter {
         }
         h.thumb.setAlpha(c.online == Boolean.FALSE ? 0.32f : 1f);
 
-        if (punyaGambar && c.imgState == 0 && c.online != Boolean.FALSE) host.request(c);
+        if (c.imgState == 0 && c.online != Boolean.FALSE) host.request(c);
 
         boolean fav = favs.contains(c.key());
         h.fav.setImageResource(fav ? R.drawable.ic_star_on : R.drawable.ic_star);

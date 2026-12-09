@@ -111,7 +111,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         w.setNavigationBarColor(0xFFF4F7FC);
 
         ui = new Handler(Looper.getMainLooper());
-        pool = Executors.newFixedThreadPool(4);
+        pool = Executors.newFixedThreadPool(6);
 
         int capKb = (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024) / 6);
         int finalCap = Math.max(8 * 1024, Math.min(capKb, 40 * 1024));
@@ -372,16 +372,38 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         mem.evictAll();
         inFlight.clear();
 
-        loadingNow = true;
-        loading.setVisibility(View.VISIBLE);
-        list.setVisibility(View.GONE);
-        empty.setVisibility(View.GONE);
-        loadingText.setText(getString(R.string.memuat, Src.label(city)));
-        if (tvCountOn != null) tvCountOn.setText("… aktif");
-        if (tvCountOff != null) tvCountOff.setText("… off");
+        // Cache-first: daftar tersimpan di SQLite ditampilkan secepatnya,
+        // jaringan hanya menyegarkan di latar (tidak menunggu setiap buka).
+        List<Camera> cached = new ArrayList<>();
+        try {
+            if (db != null) {
+                Set<String> disabled = db.disabledCameraKeys();
+                for (Camera c : db.allCamerasFor(city)) {
+                    if (!disabled.contains(c.key())) cached.add(c);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        for (Camera c : cached) c.favorite = favs.contains(c.key());
+        final boolean hadCache = !cached.isEmpty();
+
+        if (hadCache) {
+            all.addAll(cached);
+            cityCounts.put(city, cached.size());
+            loadingNow = false;
+            loading.setVisibility(View.GONE);
+            list.setVisibility(View.VISIBLE);
+            empty.setVisibility(View.GONE);
+        } else {
+            loadingNow = true;
+            loading.setVisibility(View.VISIBLE);
+            list.setVisibility(View.GONE);
+            empty.setVisibility(View.GONE);
+            loadingText.setText(getString(R.string.memuat, Src.label(city)));
+            if (tvCountOn != null) tvCountOn.setText("… aktif");
+            if (tvCountOff != null) tvCountOff.setText("… off");
+        }
         updateStats();
-        updateHeaderCounts();
-        updateHeaderCounts();
 
         pool.execute(() -> {
             try {
@@ -398,6 +420,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                 }
                 ui.post(() -> {
                     if (gen != generation) return;
+                    all.clear();
                     all.addAll(result);
                     cityCounts.put(city, result.size());
 
@@ -405,27 +428,41 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                     loading.setVisibility(View.GONE);
                     list.setVisibility(View.VISIBLE);
 
-                    updateHeaderCounts();
+                    // Wilayah tanpa kamera aktif terverifikasi (mis. Sragen):
+                    // tampilkan semua daripada layar kosong yang membingungkan.
+                    if ("online".equals(filter)) {
+                        boolean anyOn = false;
+                        for (Camera c : all) {
+                            if (c.online == Boolean.TRUE) { anyOn = true; break; }
+                        }
+                        if (!anyOn) filter = "all";
+                    }
                     updateStats();
-                    updateHeaderCounts();
                     applyFilter();
                     maybeShowPromoPopup();
-
-                    List<Camera> targets = new ArrayList<>();
-                    for (Camera c : all) {
-                        if (c.online != Boolean.FALSE) targets.add(c);
-                    }
-                    if (!targets.isEmpty()) runTests(targets, false, gen);
+                    // Sengaja tanpa auto-test massal (penyebab lemot di kota besar):
+                    // kartu yang terlihat diuji lazy oleh adapter, Ping penuh
+                    // tetap lewat tombol Ping.
                 });
             } catch (final Exception e) {
                 ui.post(() -> {
                     if (gen != generation) return;
                     loadingNow = false;
                     loading.setVisibility(View.GONE);
-                    list.setVisibility(View.GONE);
-                    empty.setVisibility(View.VISIBLE);
-                    emptyTitle.setText(R.string.gagal_muat);
-                    emptyText.setText(String.valueOf(e.getMessage()));
+                    if (hadCache && !all.isEmpty()) {
+                        list.setVisibility(View.VISIBLE);
+                        empty.setVisibility(View.GONE);
+                        Toast.makeText(MainActivity.this,
+                                "Tidak dapat memuat ulang — menampilkan data tersimpan.",
+                                Toast.LENGTH_LONG).show();
+                        updateStats();
+                        applyFilter();
+                    } else {
+                        list.setVisibility(View.GONE);
+                        empty.setVisibility(View.VISIBLE);
+                        emptyTitle.setText(R.string.gagal_muat);
+                        emptyText.setText(String.valueOf(e.getMessage()));
+                    }
                 });
             }
         });

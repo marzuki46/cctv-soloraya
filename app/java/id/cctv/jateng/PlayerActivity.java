@@ -164,17 +164,10 @@ public class PlayerActivity extends Activity {
                     final String wx = Weather.forCamera(probe, pdb);
                     ui.post(() -> {
                         if (insight == null) return;
-                        StringBuilder text = new StringBuilder();
-                        if (wx != null && !wx.isEmpty()) {
-                            text.append(wx).append(" · ");
-                        }
-                        if (probe.pingMs != null) {
-                            text.append("Ping terakhir ").append(probe.pingMs).append(" ms");
-                        } else {
-                            text.append("Belum dicek — kembali ke beranda lalu tap Ping");
-                        }
-                        insight.setText(text.toString());
-                        insight.setVisibility(View.VISIBLE);
+                        // Ping hanya di subjudul atas — insight cukup cuaca, tanpa duplikasi.
+                        String text = wx == null ? "" : wx.trim();
+                        insight.setText(text);
+                        insight.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
                     });
                 } catch (Exception ignored) {
                 }
@@ -200,18 +193,6 @@ public class PlayerActivity extends Activity {
         if (navAboutP != null) {
             navAboutP.setOnClickListener(v ->
                     startActivity(new Intent(this, AboutActivity.class)));
-        }
-
-        Button open = findViewById(R.id.btnOpen);
-        if (pageUrl.isEmpty()) {
-            open.setVisibility(View.GONE);
-        } else {
-            open.setOnClickListener(v -> {
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl)));
-                } catch (Exception ignored) {
-                }
-            });
         }
 
         findViewById(R.id.btnRetry).setOnClickListener(v -> mulai());

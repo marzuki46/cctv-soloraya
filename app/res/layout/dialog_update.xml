@@ -105,7 +105,7 @@
                 android:lineSpacingExtra="3dp"
                 android:text="Memeriksa GitHub Release terbaru…"
                 android:textColor="#354D68"
-                android:textSize="13.5sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/tvUpdateNotesTitle"
@@ -121,7 +121,7 @@
             <ScrollView
                 android:id="@+id/scrollUpdateNotes"
                 android:layout_width="match_parent"
-                android:layout_height="210dp"
+                android:layout_height="230dp"
                 android:layout_marginTop="6dp"
                 android:scrollbars="none"
                 android:visibility="gone">
@@ -130,9 +130,9 @@
                     android:id="@+id/tvUpdateNotes"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="3dp"
+                    android:lineSpacingExtra="4dp"
                     android:textColor="@color/muted"
-                    android:textSize="12.5sp" />
+                    android:textSize="11.5sp" />
             </ScrollView>
 
             <Button
