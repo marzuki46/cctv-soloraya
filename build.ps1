@@ -5,7 +5,7 @@ $sdk = "C:\Users\acer\AppData\Local\Android\Sdk"
 $bt = Join-Path $sdk "build-tools\35.0.0"
 $androidJar = Join-Path $sdk "platforms\android-35\android.jar"
 $build = Join-Path $proj "build"
-$out = Join-Path $proj "CCTV-Soloraya-v1.7.apk"
+$out = Join-Path $proj "CCTV-Soloraya-v1.8.apk"
 
 if (Test-Path $build) { Remove-Item $build -Recurse -Force }
 New-Item -ItemType Directory -Force -Path (Join-Path $build "gen"), (Join-Path $build "classes"), (Join-Path $build "dex") | Out-Null

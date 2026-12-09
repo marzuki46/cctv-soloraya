@@ -146,7 +146,53 @@ public final class Repo {
                 c.onlineResmi = on;
             }
         }
+        appendPantauExtras(out);
         return out;
+    }
+
+    /**
+     * Endpoint publik non-resmi (agregator PantauJalan / Jasa Marga) untuk
+     * segmen tol terdekat Sukoharjo (JSN KM 514–526 Solo–Ngawi). Diambil segar
+     * setiap muat agar URL playback yang berotasi tetap benar; kegagalan di sini
+     * tidak pernah menggagalkan daftar resmi Dishub. Bila upstream tol sedang
+     * mati, entri tetap tampil sebagai NONAKTIF secara jujur dan otomatis
+     * berubah hidup saat playlist-nya kembali merespons.
+     */
+    private static void appendPantauExtras(List<Camera> out) {
+        try {
+            Http.Res r = Http.get("https://pantaujalan.id/cari?q=Ngawi",
+                    Http.h("Accept", "text/html"), 20000, false);
+            if (r == null || !r.ok()) return;
+            String text = r.text();
+            Matcher m = Pattern.compile(
+                    "name:\"([^\"]{2,80})\"[^}]{0,700}?playbackUrl:\"([^\"]+)\"")
+                    .matcher(text);
+            Set<String> seen = new HashSet<>();
+            for (Camera c : out) seen.add(c.name);
+            while (m.find()) {
+                String name = m.group(1).trim();
+                String url = m.group(2).trim();
+                if (!name.startsWith("(JSN) KM 514")
+                        && !name.startsWith("(JSN) KM 520")
+                        && !name.startsWith("(JSN) KM 526")) continue;
+                if (seen.contains(name) || url.isEmpty()) continue;
+                seen.add(name);
+                Camera c = new Camera();
+                c.source = Src.SUKOHARJO;
+                c.slug = name.toLowerCase(java.util.Locale.ROOT)
+                        .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+                c.id = "tol-" + c.slug;
+                c.name = name;
+                c.ket = "Tol Solo-Ngawi · PantauJalan";
+                c.liveType = "hls";
+                c.liveUrl = url;
+                c.pageUrl = "https://pantaujalan.id/cctv/jawa-tengah/sragen/solo-ngawi-"
+                        + c.slug;
+                c.online = null;
+                out.add(c);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private static Set<String> sukoharjoStatus() {

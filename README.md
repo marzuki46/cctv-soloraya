@@ -7,6 +7,18 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.8
+
+- **Endpoint publik non-resmi Sukoharjo**: kamera tol Solo–Ngawi terdekat
+  (JSN KM 514+150, 520+850, 526+850) diambil runtime dari agregator publik
+  PantauJalan/Jasa Marga dan digabung ke daftar Sukoharjo (ket: "Tol Solo-Ngawi ·
+  PantauJalan"). Statusnya jujur dari uji playlist — saat upstream tol pulih,
+  entri ini otomatis ONLINE tanpa update aplikasi. Kegagalan agregator tidak
+  pernah menggagalkan daftar resmi Dishub.
+- Terverifikasi via Context7 (docs ZoneMinder nph-zms &amp; YouTube/HLS) + probing
+  endpoint publik (Dishub/ATCS/aggregator); tidak ada endpoint privat/berkredensial
+  yang disentuh.
+
 ## Fitur v1.7
 
 - **Sragen via embed YouTube resmi** (bukan halaman channel): player langsung ke
@@ -128,7 +140,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.7.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.8.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)
