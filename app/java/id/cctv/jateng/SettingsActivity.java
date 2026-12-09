@@ -45,6 +45,19 @@ public class SettingsActivity extends Activity {
 
         findViewById(R.id.btnBackSettings).setOnClickListener(v -> finish());
 
+        View navHomeS = findViewById(R.id.navHome);
+        if (navHomeS != null) navHomeS.setOnClickListener(v -> finish());
+        View navNearbyS = findViewById(R.id.navNearby);
+        if (navNearbyS != null) {
+            navNearbyS.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, NearbyActivity.class)));
+        }
+        View navAboutS = findViewById(R.id.navAbout);
+        if (navAboutS != null) {
+            navAboutS.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, AboutActivity.class)));
+        }
+
         buildUi();
         refreshBrain();
         refreshDataInfo();
@@ -131,15 +144,12 @@ public class SettingsActivity extends Activity {
         dataCard.addView(clear);
         content.addView(dataCard);
 
-        // --- Pembaruan & Tentang
+        // --- Tentang (pembaruan aplikasi hanya di halaman Tentang — anti-redundan)
         LinearLayout updateCard = card();
-        updateCard.addView(section("Pembaruan & Tentang"));
-        updateCard.addView(body("Periksa GitHub Release terbaru. "
-                + "Versi baru diunduh & dipasang lewat installer sistem Android."));
-        Button upd = primaryButton("🔄 Perbarui ke Versi Terbaru");
-        upd.setOnClickListener(v -> UpdateFlow.check(this));
-        updateCard.addView(upd);
-        Button about = ghostButton("Tentang & Promo — Tri Marzuki");
+        updateCard.addView(section("Tentang & Promo"));
+        updateCard.addView(body("Profil jasa, info aplikasi, dan pembaruan versi terbaru "
+                + "ada di halaman Tentang."));
+        Button about = ghostButton("Buka Tentang & Promo — Tri Marzuki");
         about.setOnClickListener(v ->
                 startActivity(new Intent(this, AboutActivity.class)));
         updateCard.addView(about);
@@ -194,7 +204,7 @@ public class SettingsActivity extends Activity {
         b.setMinHeight(0);
         b.setStateListAnimator(null);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(42));
         lp.topMargin = dp(10);
         b.setLayoutParams(lp);
         return b;
@@ -213,7 +223,7 @@ public class SettingsActivity extends Activity {
         b.setMinHeight(0);
         b.setStateListAnimator(null);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
         lp.topMargin = dp(10);
         b.setLayoutParams(lp);
         return b;

@@ -99,8 +99,11 @@ public class PlayerActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         Window w = getWindow();
-        w.setStatusBarColor(0xFF000000);
-        w.setNavigationBarColor(0xFF000000);
+        w.setStatusBarColor(0xFFFFFFFF);
+        w.setNavigationBarColor(0xFFF4F7FC);
+        w.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         setContentView(R.layout.activity_player);
@@ -180,6 +183,24 @@ public class PlayerActivity extends Activity {
 
         ImageButton back = findViewById(R.id.btnBack);
         back.setOnClickListener(v -> finish());
+
+        View navHomeP = findViewById(R.id.navHome);
+        if (navHomeP != null) navHomeP.setOnClickListener(v -> finish());
+        View navNearbyP = findViewById(R.id.navNearby);
+        if (navNearbyP != null) {
+            navNearbyP.setOnClickListener(v ->
+                    startActivity(new Intent(this, NearbyActivity.class)));
+        }
+        View navSettingsP = findViewById(R.id.navSettings);
+        if (navSettingsP != null) {
+            navSettingsP.setOnClickListener(v ->
+                    startActivity(new Intent(this, SettingsActivity.class)));
+        }
+        View navAboutP = findViewById(R.id.navAbout);
+        if (navAboutP != null) {
+            navAboutP.setOnClickListener(v ->
+                    startActivity(new Intent(this, AboutActivity.class)));
+        }
 
         Button open = findViewById(R.id.btnOpen);
         if (pageUrl.isEmpty()) {

@@ -7,6 +7,18 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.5
+
+- **Player ikut tema terang**: topbar & bar bawah putih (judul terbaca), plus menu
+  bawah mengambang yang sama (Beranda/Terdekat/Setelan/Tentang) di halaman player.
+- **Header Beranda**: baris atas hanya "CCTV Soloraya" + hitungan aktif/off + chip online;
+  nama kota terpilih (› Klaten dst.) di kotak kiri bawah tepat di samping ikon cari/ping/refresh.
+- **Anti-redundan**: tombol Perbarui hanya di halaman Tentang — dihapus dari menu bawah
+  Beranda dan dari Pengaturan. Menu bawah kini 4 item di semua halaman.
+- **Popup Perbarui profesional**: dialog terang bergradien, catatan rilis GitHub
+  dirender rapi tanpa simbol markdown (`##`, `-`, `**`), status memuat/gagal jelas.
+- **Pengaturan**: tombol full-width yang fokus, menu bawah, tanpa kartu pembaruan ganda.
+
 ## Fitur v1.4
 
 - **Header ringkas**: breadcrumb "CCTV Soloraya › Kota" + hitungan kecil yang bisa diklik
@@ -71,7 +83,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.4.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.5.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)

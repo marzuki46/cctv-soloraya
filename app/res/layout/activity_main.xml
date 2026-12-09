@@ -24,14 +24,13 @@
 
             <TextView
                 android:id="@+id/tvJudul"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="-0.01"
                 android:maxLines="1"
-                android:text="CCTV Soloraya › Sukoharjo"
+                android:text="CCTV Soloraya"
                 android:textColor="@color/text"
                 android:textSize="17sp" />
 
@@ -73,6 +72,11 @@
                 android:textColor="@color/red"
                 android:textSize="11.5sp" />
 
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <TextView
                 android:id="@+id/tvPresence"
                 android:layout_width="wrap_content"
@@ -95,11 +99,31 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="end|center_vertical"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/tvCityName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="2dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="6dp"
+                android:text="› Sukoharjo"
+                android:textColor="@color/accent"
+                android:textSize="15sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <ImageButton
                 android:id="@+id/btnSearchTop"
@@ -377,35 +401,6 @@
                 android:layout_marginTop="2dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Terdekat"
-                android:textColor="@color/muted"
-                android:textSize="9.5sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navUpdate"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="5dp"
-            android:paddingBottom="5dp">
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/perbarui"
-                android:src="@drawable/ic_update"
-                android:tint="@color/muted" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="sans-serif-medium"
-                android:text="@string/perbarui"
                 android:textColor="@color/muted"
                 android:textSize="9.5sp" />
         </LinearLayout>

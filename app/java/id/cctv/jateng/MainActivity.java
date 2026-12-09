@@ -82,6 +82,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     private TextView tvCountOn;
     private TextView tvCountOff;
     private TextView tvPresence;
+    private TextView tvCityName;
     private EditText etSearch;
     private Button btnPing;
     private ProgressBar barTest;
@@ -128,6 +129,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         tvCountOn = findViewById(R.id.tvCountOn);
         tvCountOff = findViewById(R.id.tvCountOff);
         tvPresence = findViewById(R.id.tvPresence);
+        tvCityName = findViewById(R.id.tvCityName);
         etSearch = findViewById(R.id.etSearch);
         btnPing = findViewById(R.id.btnPing);
         barTest = findViewById(R.id.barTest);
@@ -159,8 +161,8 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         adapter = new CameraAdapter(this, this, favs);
         list.setAdapter(adapter);
 
-        tvJudul.setOnClickListener(v -> showCityPicker());
-        tvJudul.setOnLongClickListener(v -> {
+        tvCityName.setOnClickListener(v -> showCityPicker());
+        tvCityName.setOnLongClickListener(v -> {
             showFilterPicker();
             return true;
         });
@@ -229,17 +231,13 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             styleBottomNav(R.id.navNearby);
             startActivity(new Intent(this, NearbyActivity.class));
         });
-        findViewById(R.id.navUpdate).setOnClickListener(v ->
-                UpdateFlow.check(this));
         findViewById(R.id.navSettings).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.navAbout).setOnClickListener(v ->
                 startActivity(new Intent(this, AboutActivity.class)));
 
         styleBottomNav(R.id.navHome);
-        if (tvJudul != null) {
-            tvJudul.setText("CCTV Soloraya › " + Src.label(city));
-        }
+        updateHeaderCounts();
 
         findViewById(R.id.emptyAction).setOnClickListener(v -> loadCity(true));
 
@@ -273,7 +271,10 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     /** Breadcrumb "CCTV Soloraya › Kota" + hitungan kecil yang bisa diklik. */
     private void updateHeaderCounts() {
         if (tvJudul != null) {
-            tvJudul.setText("CCTV Soloraya \u203a " + Src.label(city));
+            tvJudul.setText("CCTV Soloraya");
+        }
+        if (tvCityName != null) {
+            tvCityName.setText("› " + Src.label(city));
         }
         int on = 0, off = 0;
         for (Camera c : all) {
@@ -710,7 +711,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
 
     /** Sorot item menu bawah yang aktif (Beranda/Terdekat); item lain netral. */
     private void styleBottomNav(int activeId) {
-        int[] ids = {R.id.navHome, R.id.navNearby, R.id.navUpdate,
+        int[] ids = {R.id.navHome, R.id.navNearby,
                 R.id.navSettings, R.id.navAbout};
         int activeColor = Color.parseColor("#1F6FEB");
         int idleColor = Color.parseColor("#58708F");
