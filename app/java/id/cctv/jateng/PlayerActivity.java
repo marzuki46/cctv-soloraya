@@ -1,0 +1,460 @@
+package id.cctv.jateng;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.SslErrorHandler;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class PlayerActivity extends Activity {
+
+    private static final long DURASI = 180_000L;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private ExecutorService pool;
+
+    private MjpegView mjpeg;
+    private WebView web;
+    private LinearLayout loadingBox;
+    private TextView loadingText;
+    private LinearLayout errorBox;
+    private TextView errorTitle;
+    private TextView errorText;
+    private LinearLayout liveBadge;
+    private TextView tvCountdown;
+    private ProgressBar barCountdown;
+    private Button btnExtend;
+
+    private String source = Src.SUKOHARJO;
+    private String id = "";
+    private String name = "";
+    private String liveType = "mjpeg";
+    private String liveUrl = "";
+    private String pageUrl = "";
+    private long ping = -1;
+
+    private long endAt;
+    private long mulaiAt;
+    private boolean aktif;
+    private boolean paused;
+    private boolean frameShown;
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            if (!aktif) return;
+            long left = endAt - SystemClock.elapsedRealtime();
+            if (left <= 0) {
+                selesai();
+                return;
+            }
+            int s = (int) ((left + 999) / 1000);
+            tvCountdown.setText(getString(R.string.hitung_mundur,
+                    String.format(Locale.US, "%d:%02d", s / 60, s % 60)));
+            barCountdown.setProgress((int) (DURASI - left) / 1000);
+            ui.postDelayed(this, 500);
+        }
+    };
+
+    private final Runnable watchdog = () -> {
+        if (aktif && loadingBox.getVisibility() == View.VISIBLE
+                && SystemClock.elapsedRealtime() - mulaiAt > 45_000L) {
+            showError(getString(R.string.stream_lambat),
+                    getString(R.string.stream_lambat_ket));
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Window w = getWindow();
+        w.setStatusBarColor(0xFF000000);
+        w.setNavigationBarColor(0xFF000000);
+        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        setContentView(R.layout.activity_player);
+
+        pool = Executors.newSingleThreadExecutor();
+
+        mjpeg = findViewById(R.id.mjpeg);
+        web = findViewById(R.id.web);
+        loadingBox = findViewById(R.id.loadingBox);
+        loadingText = findViewById(R.id.loadingText);
+        errorBox = findViewById(R.id.errorBox);
+        errorTitle = findViewById(R.id.errorTitle);
+        errorText = findViewById(R.id.errorText);
+        liveBadge = findViewById(R.id.liveBadge);
+        tvCountdown = findViewById(R.id.tvCountdown);
+        barCountdown = findViewById(R.id.barCountdown);
+        btnExtend = findViewById(R.id.btnExtend);
+
+        source = getIntent().getStringExtra("source");
+        if (source == null) source = Src.SUKOHARJO;
+        id = safe(getIntent().getStringExtra("id"));
+        name = safe(getIntent().getStringExtra("name"));
+        liveType = safe(getIntent().getStringExtra("liveType"));
+        if (liveType.isEmpty()) liveType = "mjpeg";
+        liveUrl = safe(getIntent().getStringExtra("liveUrl"));
+        pageUrl = safe(getIntent().getStringExtra("pageUrl"));
+        ping = getIntent().getLongExtra("ping", -1);
+
+        TextView title = findViewById(R.id.tvTitle);
+        TextView sub = findViewById(R.id.tvSub);
+        title.setText(name.isEmpty() ? "Kamera" : name);
+
+        String subText = Src.singkat(source);
+        if (ping >= 0) subText += " · " + ping + " ms";
+        if ("iframe".equals(liveType)) subText += " · pemutar resmi";
+        sub.setText(subText);
+
+        final TextView insight = findViewById(R.id.tvInsight);
+        final Camera probe = new Camera();
+        probe.source = source;
+        probe.id = id;
+        probe.name = name;
+        probe.liveType = liveType;
+        probe.liveUrl = liveUrl;
+        probe.pageUrl = pageUrl;
+        probe.pingMs = ping >= 0 ? ping : null;
+        probe.online = ping >= 0 ? Boolean.TRUE : null;
+        if (pool != null) {
+            pool.execute(() -> {
+                try {
+                    CctvDatabase pdb = CctvDatabase.get(PlayerActivity.this);
+                    final CognitiveEngine.Plan plan = CognitiveEngine.plan(probe, pdb);
+                    ui.post(() -> {
+                        if (insight == null || plan == null) return;
+                        String text = "🧠 " + plan.executionStage2;
+                        if (plan.recommendation != null && !plan.recommendation.isEmpty()) {
+                            text += " " + plan.recommendation;
+                        }
+                        insight.setText(text);
+                        insight.setVisibility(View.VISIBLE);
+                    });
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        ImageButton back = findViewById(R.id.btnBack);
+        back.setOnClickListener(v -> finish());
+
+        Button open = findViewById(R.id.btnOpen);
+        if (pageUrl.isEmpty()) {
+            open.setVisibility(View.GONE);
+        } else {
+            open.setOnClickListener(v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl)));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        findViewById(R.id.btnRetry).setOnClickListener(v -> mulai());
+        btnExtend.setOnClickListener(v -> {
+            if (!aktif) {
+                mulai();
+            } else {
+                endAt = SystemClock.elapsedRealtime() + DURASI;
+                ui.removeCallbacks(tick);
+                ui.post(tick);
+                btnExtend.setText(R.string.perpanjang);
+            }
+        });
+
+        setupWeb();
+        barCountdown.setMax(180);
+        mulai();
+    }
+
+    /**
+     * Pantau elemen &lt;video&gt; di halaman pemutar resmi (Wonogiri, mis. Krisak):
+     * bila video error / tak kunjung playing, laporkan sebagai error Indonesia
+     * sehingga teks Inggris bawaan browser ("Media could not be loaded ...")
+     * tidak tampil ke pengguna — WebView disembunyikan oleh showError().
+     */
+    private void installIframeVideoMonitor(WebView view) {
+        try {
+            String js = "(function(){if(window.__cctvWatch)return;window.__cctvWatch=1;"
+                    + "var t0=Date.now();"
+                    + "window.__cctvTimer=setInterval(function(){try{"
+                    + "var vs=document.querySelectorAll('video');var bad=false,playing=false;"
+                    + "for(var i=0;i<vs.length;i++){var v=vs[i];"
+                    + "if(v.error){bad=true;break;}"
+                    + "if(v.readyState>=2&&!v.paused&&!v.ended){playing=true;}}"
+                    + "if(playing){clearInterval(window.__cctvTimer);"
+                    + "if(window.Android&&Android.onPlaying)Android.onPlaying();return;}"
+                    + "if(bad||Date.now()-t0>30000){clearInterval(window.__cctvTimer);"
+                    + "if(window.Android&&Android.onError)Android.onError("
+                    + "'Pemutar resmi: media gagal dimuat (server/format).');}"
+                    + "}catch(e){}},2000);})();";
+            view.evaluateJavascript(js, null);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void setupWeb() {
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowFileAccessFromFileURLs(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setUserAgentString(Http.UA);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+
+        web.setBackgroundColor(Color.BLACK);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage message) {
+                if (message == null) return false;
+                String m = message.message() == null ? "" : message.message();
+                String low = m.toLowerCase(java.util.Locale.ROOT);
+                // Teks Inggris bawaan Chromium ("Media could not be loaded ...")
+                // muncul sebagai pesan konsol/video error di pemutar resmi (mis. Krisak/Wonogiri).
+                // Teruskan sebagai error Bahasa Indonesia agar WebView disembunyikan.
+                if (low.contains("could not be loaded")
+                        || low.contains("mediaerror")
+                        || low.contains("format is not supported")) {
+                    ui.post(() -> showError(getString(R.string.media_gagal),
+                            getString(R.string.media_gagal_ket)));
+                    return true;
+                }
+                return false;
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url != null && url.startsWith("about:")) return;
+                if ("iframe".equals(liveType)) {
+                    ui.removeCallbacks(watchdog);
+                    hideLoading();
+                    installIframeVideoMonitor(view);
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    showError(getString(R.string.gagal_muat),
+                            String.valueOf(error != null ? error.getDescription() : ""));
+                }
+            }
+
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler,
+                                           android.net.http.SslError error) {
+                // Beberapa situs pemerintah memakai sertifikat yang tidak lengkap.
+                handler.proceed();
+            }
+        });
+    }
+
+    private void mulai() {
+        stopPlayback();
+
+        frameShown = false;
+        mulaiAt = SystemClock.elapsedRealtime();
+        errorBox.setVisibility(View.GONE);
+        loadingBox.setVisibility(View.VISIBLE);
+        liveBadge.setVisibility(View.VISIBLE);
+        loadingText.setText(R.string.menghubungkan);
+        btnExtend.setText(R.string.perpanjang);
+
+        endAt = SystemClock.elapsedRealtime() + DURASI;
+        aktif = true;
+        paused = false;
+        barCountdown.setProgress(0);
+        tvCountdown.setText(R.string.hitung_mundur_awal);
+
+        ui.removeCallbacks(tick);
+        ui.post(tick);
+        ui.removeCallbacks(watchdog);
+        ui.postDelayed(watchdog, 15000);
+
+        attempt();
+    }
+
+    private void attempt() {
+        if ("mjpeg".equals(liveType)) {
+            mjpeg.setVisibility(View.VISIBLE);
+            web.setVisibility(View.GONE);
+            pool.execute(() -> {
+                final String token = Repo.token();
+                ui.post(() -> {
+                    if (!aktif) return;
+                    if (token == null) {
+                        showError(getString(R.string.token_gagal),
+                                getString(R.string.token_gagal_ket));
+                        return;
+                    }
+                    mjpeg.start(Repo.mjpegUrl(id, token), Repo.sukoHeaders(),
+                            new MjpegView.Listener() {
+                                @Override
+                                public void onFrame() {
+                                    if (frameShown) return;
+                                    frameShown = true;
+                                    ui.removeCallbacks(watchdog);
+                                    hideLoading();
+                                }
+
+                                @Override
+                                public void onError(String message) {
+                                    showError(getString(R.string.stream_gagal), message);
+                                }
+                            });
+                });
+            });
+        } else if ("flv".equals(liveType)) {
+            mjpeg.setVisibility(View.GONE);
+            web.setVisibility(View.VISIBLE);
+            String url = "file:///android_asset/player.html?u=" + Repo.enc(liveUrl);
+            web.loadUrl(url);
+        } else {
+            mjpeg.setVisibility(View.GONE);
+            web.setVisibility(View.VISIBLE);
+            loadingText.setText(R.string.menghubungkan_resmi);
+            web.loadUrl(pageUrl);
+        }
+    }
+
+    private void stopPlayback() {
+        mjpeg.stop();
+        mjpeg.setVisibility(View.GONE);
+        if (web.getVisibility() == View.VISIBLE) {
+            web.stopLoading();
+            web.loadUrl("about:blank");
+        }
+        web.setVisibility(View.GONE);
+        liveBadge.setVisibility(View.GONE);
+    }
+
+    private void hideLoading() {
+        loadingBox.setVisibility(View.GONE);
+    }
+
+    private void showError(String title, String text) {
+        aktif = false;
+        ui.removeCallbacks(tick);
+        ui.removeCallbacks(watchdog);
+        mjpeg.stop();
+        if (web.getVisibility() == View.VISIBLE) {
+            web.stopLoading();
+            web.loadUrl("about:blank");
+            web.setVisibility(View.GONE);
+        }
+        loadingBox.setVisibility(View.GONE);
+        liveBadge.setVisibility(View.GONE);
+        errorTitle.setText(title);
+        errorText.setText(text);
+        errorBox.setVisibility(View.VISIBLE);
+        btnExtend.setText(R.string.cobaLagi);
+        tvCountdown.setText(R.string.dihentikan);
+        barCountdown.setProgress(0);
+    }
+
+    private void selesai() {
+        aktif = false;
+        ui.removeCallbacks(tick);
+        stopPlayback();
+        loadingBox.setVisibility(View.GONE);
+        errorTitle.setText(R.string.dijeda);
+        errorText.setText(R.string.dijeda_ket);
+        errorBox.setVisibility(View.VISIBLE);
+        btnExtend.setText(R.string.putar_lagi);
+        tvCountdown.setText(R.string.hitung_mundur_habis);
+        barCountdown.setProgress(180);
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void onPlaying() {
+            ui.post(() -> {
+                ui.removeCallbacks(watchdog);
+                hideLoading();
+            });
+        }
+
+        @JavascriptInterface
+        public void onError(String message) {
+            ui.post(() -> showError(getString(R.string.stream_gagal),
+                    message == null ? "" : message));
+        }
+    }
+
+    private static String safe(String s) {
+        return s == null ? "" : s;
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (paused && aktif) {
+            paused = false;
+            attempt();
+            ui.removeCallbacks(watchdog);
+            ui.postDelayed(watchdog, 15000);
+            ui.post(tick);
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (aktif) paused = true;
+        ui.removeCallbacks(tick);
+        ui.removeCallbacks(watchdog);
+        mjpeg.stop();
+        if (web.getVisibility() == View.VISIBLE) web.onPause();
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        mjpeg.stop();
+        if (web != null) {
+            web.loadUrl("about:blank");
+            web.onPause();
+            web.destroy();
+        }
+        if (pool != null) pool.shutdownNow();
+        super.onDestroy();
+    }
+}

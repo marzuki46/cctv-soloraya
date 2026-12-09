@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CCTV Soloraya</string>
+
+    <string name="kicker">PANTAU LALU LINTAS</string>
+    <string name="judul">CCTV Soloraya</string>
+    <string name="subtitle">%1$s · %2$d kamera · %3$d aktif</string>
+    <string name="memuat_singkat">%1$s · memuat…</string>
+    <string name="memuat">Memuat kamera %1$s…</string>
+
+    <string name="cari">Cari nama kamera atau nomor…</string>
+    <string name="ping">Ping</string>
+    <string name="hentikan">Hentikan %1$d/%2$d</string>
+    <string name="ping_selesai">Ping selesai · %1$d/%2$d merespons</string>
+    <string name="ping_stop">Ping dihentikan</string>
+    <string name="menguji_satu">Menguji %1$s…</string>
+
+    <string name="tab_semua">Semua</string>
+    <string name="tab_aktif">Aktif</string>
+    <string name="tab_nonaktif">Nonaktif</string>
+    <string name="tab_favorit">Favorit</string>
+
+    <string name="gagal_muat">Gagal memuat kamera</string>
+    <string name="cobaLagi">Coba lagi</string>
+    <string name="muat_ulang">Muat ulang</string>
+
+    <string name="tidak_ditemukan">Kamera tidak ditemukan</string>
+    <string name="tidak_ditemukan_ket">Coba kata kunci lain atau pilih tab Semua.</string>
+    <string name="offline_kosong">Tidak ada kamera nonaktif</string>
+    <string name="offline_kosong_ket">Semua kamera yang terpantau merespons.</string>
+    <string name="fav_kosong">Belum ada favorit</string>
+    <string name="fav_kosong_ket">Ketuk ikon bintang di kartu kamera untuk menyimpannya di sini.</string>
+    <string name="online_kosong">Tidak ada kamera aktif</string>
+    <string name="online_kosong_ket">Kamera di wilayah ini sedang nonaktif atau belum terverifikasi.</string>
+
+    <string name="catatan">Status &amp; ping diperbarui otomatis. Ketuk kartu untuk menonton, tahan untuk menguji satu kamera. Wonogiri memakai pemutar resmi (Cloudflare).</string>
+
+    <string name="menghubungkan">Menghubungkan ke kamera…</string>
+    <string name="menghubungkan_resmi">Membuka pemutar resmi…</string>
+    <string name="stream_gagal">Tayangan tidak dapat dimuat</string>
+    <string name="stream_lambat">Tidak ada respons</string>
+    <string name="stream_lambat_ket">Server kamera tidak mengirim gambar. Coba lagi nanti.</string>
+    <string name="token_gagal">Token kamera gagal diambil</string>
+    <string name="token_gagal_ket">Situs Dishub Sukoharjo tidak merespons. Coba lagi.</string>
+    <string name="hitung_mundur">Dijeda otomatis dalam %1$s</string>
+    <string name="hitung_mundur_awal">Dijeda otomatis dalam 3:00</string>
+    <string name="hitung_mundur_habis">Tayangan dijeda</string>
+    <string name="dihentikan">Tayangan berhenti</string>
+    <string name="perpanjang">Perpanjang</string>
+    <string name="putar_lagi">Putar lagi</string>
+    <string name="dijeda">Tayangan dijeda</string>
+    <string name="dijeda_ket">Pemutaran berhenti otomatis setelah 3 menit untuk menghemat kuota.</string>
+    <string name="buka">Buka</string>
+
+    <string name="promo_judul">Butuh Website, Aplikasi, atau Optimasi?</string>
+    <string name="promo_isi">Kami hadir untuk kebutuhan digital Anda: pembuatan website, pengembangan sistem, APK Android, optimasi SEO, dan maintenance website. Satu pintu untuk semua kebutuhan digital Anda.</string>
+    <string name="promo_wa">💬 WhatsApp 082213028718</string>
+    <string name="promo_kontak">Hubungi kami via WhatsApp: 082213028718 (Tri Marzuki).</string>
+    <string name="tentang">Tentang &amp; Promo</string>
+    <string name="pengaturan">Pengaturan</string>
+    <string name="perbarui">Perbarui</string>
+    <string name="lagi">Lagi</string>
+    <string name="kembali">Kembali</string>
+    <string name="wa_chat">Halo Tri Marzuki, saya mau tanya jasa website / aplikasi / SEO.</string>
+    <string name="media_gagal">Media tidak dapat dimuat</string>
+    <string name="media_gagal_ket">Pemutar resmi melaporkan stream gagal dimuat (server, jaringan, atau format tidak didukung). Coba lagi, atau buka halaman resminya di browser.</string>
+</resources>
