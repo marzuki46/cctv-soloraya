@@ -7,6 +7,13 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.11
+
+- **Posisi video diseragamkan di tengah**: hasil pengukuran piksel per sumber —
+  Sukoharjo (MJPEG), Solo (FLV), Boyolali &amp; Klaten (HLS) sudah tepat di tengah
+  (deviasi 0px); halaman pemutar resmi iframe (Wonogiri &amp; fallback dashboard
+  Karanganyar) kini dipaksa menengahkan elemen videonya via injeksi JS yang sama.
+
 ## Fitur v1.10
 
 - **Perbaikan kedip kartu CCTV**: cache thumbnail salah satuan (selalu 8 MB)
@@ -155,7 +162,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.10.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.11.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)

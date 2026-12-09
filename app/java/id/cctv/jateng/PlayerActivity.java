@@ -280,9 +280,31 @@ public class PlayerActivity extends Activity {
      */
     private void installIframeVideoMonitor(WebView view) {
         try {
-            String js = "(function(){if(window.__cctvWatch)return;window.__cctvWatch=1;"
+            String centerFn = "function __cctvCenter(doc){try{"
+                    + "var de=doc.documentElement;if(de){de.style.setProperty('height','100%','important');}"
+                    + "var b=doc.body;if(b){b.style.setProperty('height','100%','important');"
+                    + "b.style.setProperty('margin','0','important');"
+                    + "b.style.setProperty('background','#000','important');}"
+                    + "var vs=doc.querySelectorAll('video');"
+                    + "for(var i=0;i<vs.length;i++){var v=vs[i];"
+                    + "v.style.setProperty('position','fixed','important');"
+                    + "v.style.setProperty('top','50%','important');"
+                    + "v.style.setProperty('left','50%','important');"
+                    + "v.style.setProperty('transform','translate(-50%,-50%)','important');"
+                    + "v.style.setProperty('width','100%','important');"
+                    + "v.style.setProperty('height','100%','important');"
+                    + "v.style.setProperty('object-fit','contain','important');"
+                    + "v.style.setProperty('margin','0','important');}"
+                    + "var fr=doc.querySelectorAll('iframe');"
+                    + "for(var j=0;j<fr.length;j++){try{var cd=fr[j].contentDocument;"
+                    + "if(cd&&cd!==doc)__cctvCenter(cd);}catch(e2){}}"
+                    + "}catch(e){}}"
+                    + "__cctvCenter(document);";
+            String js = centerFn
+                    + "(function(){if(window.__cctvWatch)return;window.__cctvWatch=1;"
                     + "var t0=Date.now();"
                     + "window.__cctvTimer=setInterval(function(){try{"
+                    + "__cctvCenter(document);"
                     + "var vs=document.querySelectorAll('video');var bad=false,playing=false;"
                     + "for(var i=0;i<vs.length;i++){var v=vs[i];"
                     + "if(v.error){bad=true;break;}"
