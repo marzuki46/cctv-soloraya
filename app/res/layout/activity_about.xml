@@ -353,7 +353,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="Portofolio"
+                android:text="Website Official"
                 android:textColor="@color/text"
                 android:textSize="14sp" />
 
@@ -380,7 +380,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="2dp"
-                android:text="Sumber terbuka: github.com/marzuki46/cctv-soloraya — APK ini dibagikan gratis."
+                android:text="APK ini dibagikan gratis oleh Tri Marzuki."
                 android:textColor="@color/muted"
                 android:textSize="11.5sp" />
         </LinearLayout>
@@ -401,18 +401,24 @@
                 android:textColor="#FFFFFF"
                 android:textSize="14sp" />
 
-            <TextView
-                android:id="@+id/tvBrainAbout"
+            <LinearLayout
+                android:id="@+id/cityInfoBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="3dp"
-                android:textColor="#C7D6EF"
-                android:textSize="12sp" />
+                android:layout_marginTop="10dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Memuat info wilayah…"
+                    android:textColor="#C7D6EF"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <Button
                 android:id="@+id/btnAnalyzeAbout"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="42dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_btn_ghost"

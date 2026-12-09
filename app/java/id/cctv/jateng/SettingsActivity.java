@@ -358,14 +358,14 @@ public class SettingsActivity extends Activity {
         tvBrain.setText("Memuat info cuaca…");
         pool.execute(() -> {
             StringBuilder sb = new StringBuilder();
-            sb.append(CognitiveEngine.todayLabel()).append("\n");
+            sb.append(CognitiveEngine.todayLabel()).append("\n\n");
             int shown = 0;
             for (String src : Src.ALL) {
                 if (shown >= 3) break;
                 if (!db.isCityEnabled(src)) continue;
                 String wx = Weather.forCity(src, db);
                 if (wx != null) {
-                    sb.append(Src.label(src)).append(": ").append(wx).append("\n");
+                    sb.append(Src.label(src)).append(": ").append(wx).append("\n\n");
                     shown++;
                 }
             }

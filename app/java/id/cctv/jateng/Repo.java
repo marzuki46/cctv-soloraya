@@ -437,14 +437,19 @@ public final class Repo {
     private static List<Camera> loadSragen() {
         List<Camera> out = new ArrayList<>();
         String live = "https://www.youtube.com/@dishubsragenofficial/live";
+        // Embed siaran terakhir channel resmi (pola embed YouTube per docs).
+        // /live saat offline membuka halaman channel berisi video lama — embed
+        // langsung jauh lebih bersih. Status live tetap dicek dari /live.
+        String embed = "https://www.youtube.com/embed/9un71bTxT7M";
 
         Camera montage = new Camera();
         montage.source = Src.SRAGEN;
         montage.id = "live";
         montage.name = "Dishub Sragen (YouTube Live)";
         montage.ket = "YouTube resmi";
-        montage.liveType = "iframe";
-        montage.liveUrl = live;
+        montage.liveType = "youtube";
+        montage.liveUrl = embed;
+        montage.youtubeUrl = embed;
         montage.pageUrl = live;
         montage.online = null;
         out.add(montage);
@@ -470,9 +475,10 @@ public final class Repo {
             c.id = p[0].toLowerCase(java.util.Locale.ROOT)
                     .replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
             c.name = p[0];
-            c.ket = p[1] + " · via YouTube Live";
-            c.liveType = "iframe";
-            c.liveUrl = live;
+            c.ket = p[1] + " · via YouTube";
+            c.liveType = "youtube";
+            c.liveUrl = embed;
+            c.youtubeUrl = embed;
             c.pageUrl = live;
             c.online = null;
             out.add(c);
@@ -547,6 +553,21 @@ public final class Repo {
             if (!out.ok) {
                 out.error = r.error != null ? r.error
                         : (r.code == 200 ? "Playlist bukan HLS" : ("HTTP " + r.code));
+            }
+            return out;
+        }
+
+        if ("youtube".equals(c.liveType)) {
+            String url = c.pageUrl == null ? WONO_PAGE : c.pageUrl;
+            r = Http.get(url, Http.h("Accept", "text/html"), 12000, false);
+            out.code = r.code;
+            out.ms = r.ms;
+            String body = r.text();
+            out.ok = r.error == null && r.code == 200
+                    && body.contains("\"isLiveNow\":true");
+            if (!out.ok) {
+                out.error = r.error != null ? r.error
+                        : "Live YouTube sedang tidak siaran";
             }
             return out;
         }

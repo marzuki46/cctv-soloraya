@@ -137,7 +137,7 @@ public class CameraAdapter extends BaseAdapter {
             if (c.online == Boolean.FALSE) return "Kamera tidak merespons";
             return "Live streaming · ketuk untuk membuka";
         }
-        if ("iframe".equals(c.liveType)) {
+        if ("youtube".equals(c.liveType) || "iframe".equals(c.liveType)) {
             if (c.online == Boolean.FALSE) return "Pemutar resmi tidak merespons";
             return "Pemutar resmi · ketuk untuk membuka";
         }

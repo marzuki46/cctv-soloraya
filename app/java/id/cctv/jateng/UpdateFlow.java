@@ -43,7 +43,6 @@ public final class UpdateFlow {
         View scrollNotes;
         TextView notes;
         Button btnDownload;
-        Button btnRelease;
         Button btnClose;
         Updater.Info info;
     }
@@ -104,14 +103,12 @@ public final class UpdateFlow {
         h.scrollNotes = dialog.findViewById(R.id.scrollUpdateNotes);
         h.notes = dialog.findViewById(R.id.tvUpdateNotes);
         h.btnDownload = dialog.findViewById(R.id.btnUpdateDownload);
-        h.btnRelease = dialog.findViewById(R.id.btnUpdateRelease);
         h.btnClose = dialog.findViewById(R.id.btnUpdateClose);
 
         View.OnClickListener close = v -> dialog.dismiss();
         View btnX = dialog.findViewById(R.id.btnUpdateX);
         if (btnX != null) btnX.setOnClickListener(close);
         if (h.btnClose != null) h.btnClose.setOnClickListener(close);
-        if (h.btnRelease != null) h.btnRelease.setVisibility(View.GONE);
         if (h.btnDownload != null) h.btnDownload.setVisibility(View.GONE);
         dialog.show();
         return h;
@@ -132,7 +129,15 @@ public final class UpdateFlow {
                     ? ("Terpasang v" + info.currentVersion + "  →  " + info.tag)
                     : ("Terpasang v" + info.currentVersion + "  ·  sudah terbaru"));
         }
-        if (h.summary != null) h.summary.setText(message);
+        if (h.summary != null) {
+            String text = message;
+            if (info.newer) {
+                text += "\n\nSetelah unduh, Android mungkin memindai aplikasi "
+                        + "lewat Play Protect \u2014 tunggu hingga \u201cAplikasi ini tampak aman\u201d, "
+                        + "lalu tap Instal.";
+            }
+            h.summary.setText(text);
+        }
 
         String notes = info.notes == null ? "" : info.notes.trim();
         if (!notes.isEmpty()) {
@@ -154,19 +159,6 @@ public final class UpdateFlow {
                 Updater.downloadAndInstall(act, info, null);
             });
         }
-        if (h.btnRelease != null) {
-            boolean showRelease = info.pageUrl != null && !info.pageUrl.isEmpty();
-            h.btnRelease.setVisibility(showRelease ? View.VISIBLE : View.GONE);
-            if (showRelease) {
-                h.btnRelease.setOnClickListener(v -> {
-                    try {
-                        act.startActivity(new Intent(Intent.ACTION_VIEW,
-                                Uri.parse(info.pageUrl)));
-                    } catch (Exception ignored) {
-                    }
-                });
-            }
-        }
     }
 
     private static void bindError(Holder h, String message) {
@@ -177,7 +169,6 @@ public final class UpdateFlow {
         if (h.notesTitle != null) h.notesTitle.setVisibility(View.GONE);
         if (h.scrollNotes != null) h.scrollNotes.setVisibility(View.GONE);
         if (h.btnDownload != null) h.btnDownload.setVisibility(View.GONE);
-        if (h.btnRelease != null) h.btnRelease.setVisibility(View.GONE);
     }
 
     /* ------------------------------------------------------------ markdown -> teks rapi */
