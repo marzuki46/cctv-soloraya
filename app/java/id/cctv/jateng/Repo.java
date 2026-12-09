@@ -642,7 +642,7 @@ public final class Repo {
         out.code = r.code;
         out.ms = r.ms;
         if (r.error == null && r.ok() && ImageUtil.isJpeg(r.data)) {
-            Bitmap b = ImageUtil.decode(r.data, 640);
+            Bitmap b = ImageUtil.decode(r.data, 480);
             if (b != null) {
                 out.bmp = b;
                 out.ok = true;

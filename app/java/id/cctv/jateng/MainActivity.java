@@ -65,6 +65,9 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     private CctvDatabase db;
     private boolean resumedOnce;
     private boolean promoChecked;
+    private volatile boolean flinging;
+    private final Set<String> pendingThumbs =
+            Collections.synchronizedSet(new HashSet<String>());
 
     private String city = Src.SUKOHARJO;
     private String filter = "online";
@@ -113,8 +116,11 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         ui = new Handler(Looper.getMainLooper());
         pool = Executors.newFixedThreadPool(6);
 
-        int capKb = (int) (Runtime.getRuntime().maxMemory() / (1024 * 1024) / 6);
-        int finalCap = Math.max(8 * 1024, Math.min(capKb, 40 * 1024));
+        // Cache thumbnail: seperempat heap (KB!), dibatasi 16–64 MB.
+        // (Versi lama salah satuan MB/KB sehingga cache selalu mentok 8 MB
+        //  dan bitmap terus ter-evict -> kartu berkedip "Menyiapkan…".)
+        int capKb = (int) (Runtime.getRuntime().maxMemory() / 1024 / 4);
+        int finalCap = Math.max(16 * 1024, Math.min(capKb, 64 * 1024));
         mem = new LruCache<String, Bitmap>(finalCap) {
             @Override
             protected int sizeOf(String key, Bitmap value) {
@@ -160,6 +166,22 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
 
         adapter = new CameraAdapter(this, this, favs);
         list.setAdapter(adapter);
+        // Hanya melacak status scroll untuk menunda uji thumbnail saat fling
+        // (tanpa mengubah header sama sekali -> tidak ada lompatan layout).
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            @Override
+            public void onScroll(AbsListView view, int firstVisibleItem,
+                                 int visibleItemCount, int totalItemCount) {
+            }
+
+            @Override
+            public void onScrollStateChanged(AbsListView view, int scrollState) {
+                flinging = scrollState == AbsListView.OnScrollListener.SCROLL_STATE_FLING;
+                if (scrollState == AbsListView.OnScrollListener.SCROLL_STATE_IDLE) {
+                    flushPendingThumbs();
+                }
+            }
+        });
 
         tvCityName.setOnClickListener(v -> showCityPicker());
         tvCityName.setOnLongClickListener(v -> {
@@ -629,7 +651,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                 }
             });
         }
-        adapter.notifyDataSetChanged();
+        adapter.updateItem(c, list);
         updateStats();
         updateHeaderCounts();
     }
@@ -707,7 +729,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             });
         }
 
-        adapter.notifyDataSetChanged();
+        adapter.updateItem(c, list);
         updateHeaderCounts();
         if ("fav".equals(filter)) applyFilter();
     }
@@ -723,8 +745,30 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     @Override
     public void request(Camera c) {
         if (c.imgState != 0) return;
+        if (flinging) {
+            // Tunda sampai scroll berhenti: mencegah badai uji + kedip saat fling.
+            pendingThumbs.add(c.key());
+            return;
+        }
         c.imgState = 1;
         submitTest(c, null);
+    }
+
+    private void flushPendingThumbs() {
+        if (pendingThumbs.isEmpty() || adapter == null || list == null) return;
+        List<Camera> toRequest = new ArrayList<>();
+        int first = list.getFirstVisiblePosition();
+        int visible = list.getChildCount();
+        for (int i = 0; i < visible; i++) {
+            int pos = first + i;
+            if (pos < 0 || pos >= adapter.getCount()) continue;
+            Camera c = adapter.getItem(pos);
+            if (c != null && c.imgState == 0 && pendingThumbs.remove(c.key())) {
+                toRequest.add(c);
+            }
+        }
+        pendingThumbs.clear();
+        for (Camera c : toRequest) request(c);
     }
 
     @Override

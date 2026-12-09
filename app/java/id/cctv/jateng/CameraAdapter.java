@@ -45,6 +45,20 @@ public class CameraAdapter extends BaseAdapter {
         this.items = items;
     }
 
+    /** Rebind hanya satu kartu (tanpa kedip satu grid) setelah hasil tesnya datang. */
+    public void updateItem(Camera c, android.widget.GridView grid) {
+        for (int i = 0; i < items.size(); i++) {
+            Camera it = items.get(i);
+            if (it == c || it.key().equals(c.key())) {
+                int childIdx = i - grid.getFirstVisiblePosition();
+                if (childIdx < 0 || childIdx >= grid.getChildCount()) return;
+                View child = grid.getChildAt(childIdx);
+                if (child != null) getView(i, child, grid);
+                return;
+            }
+        }
+    }
+
     @Override
     public int getCount() {
         return items.size();

@@ -7,6 +7,13 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.10
+
+- **Perbaikan kedip kartu CCTV**: cache thumbnail salah satuan (selalu 8 MB)
+  diperbaiki menjadi seperempat heap (16–64 MB) dengan bitmap 480px; hasil uji
+  kini me-rebind **hanya kartu itu** (bukan satu grid) dan uji ditunda selama
+  fling — tidak ada lagi kedip "Menyiapkan…" dan kartu bisa diklik stabil.
+
 ## Fitur v1.9
 
 - **Presence diperbaiki**: bug parser CONNACK membuat koneksi MQTT selalu gagal
@@ -148,7 +155,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.9.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.10.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)
