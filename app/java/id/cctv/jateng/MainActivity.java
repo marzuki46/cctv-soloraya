@@ -2,6 +2,7 @@ package id.cctv.jateng;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -19,6 +20,7 @@ import android.text.style.RelativeSizeSpan;
 import android.util.LruCache;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AbsListView;
@@ -34,6 +36,7 @@ import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -55,15 +58,12 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     private final Map<String, Integer> cityCounts = new HashMap<>();
     private final Set<String> favs = new HashSet<>();
     private final Set<String> inFlight = Collections.synchronizedSet(new HashSet<String>());
-    private final List<TextView> cityChips = new ArrayList<>();
-    private final Map<String, TextView> tabChips = new LinkedHashMap<>();
-    private final Map<String, String> tabLabels = new HashMap<>();
+    private PresenceClient presence;
 
     private CameraAdapter adapter;
     private SharedPreferences prefs;
     private CctvDatabase db;
     private boolean resumedOnce;
-    private boolean headerCollapsed;
     private boolean promoChecked;
 
     private String city = Src.SUKOHARJO;
@@ -79,13 +79,9 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     private LruCache<String, Bitmap> mem;
 
     private LinearLayout root;
-    private LinearLayout cityRow;
-    private LinearLayout tabRow;
-    private TextView tvSubtitle;
-    private TextView statTotal;
-    private TextView statOnline;
-    private TextView statOffline;
-    private TextView statPing;
+    private TextView tvCountOn;
+    private TextView tvCountOff;
+    private TextView tvPresence;
     private EditText etSearch;
     private Button btnPing;
     private ProgressBar barTest;
@@ -128,13 +124,10 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         setContentView(R.layout.activity_main);
 
         root = findViewById(R.id.root);
-        cityRow = findViewById(R.id.cityRow);
-        tabRow = findViewById(R.id.tabRow);
-        tvSubtitle = findViewById(R.id.tvSubtitle);
-        statTotal = findViewById(R.id.statTotal);
-        statOnline = findViewById(R.id.statOnline);
-        statOffline = findViewById(R.id.statOffline);
-        statPing = findViewById(R.id.statPing);
+        tvJudul = findViewById(R.id.tvJudul);
+        tvCountOn = findViewById(R.id.tvCountOn);
+        tvCountOff = findViewById(R.id.tvCountOff);
+        tvPresence = findViewById(R.id.tvPresence);
         etSearch = findViewById(R.id.etSearch);
         btnPing = findViewById(R.id.btnPing);
         barTest = findViewById(R.id.barTest);
@@ -144,6 +137,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         emptyText = findViewById(R.id.emptyText);
         loading = findViewById(R.id.loading);
         loadingText = findViewById(R.id.loadingText);
+        headerRow = findViewById(R.id.headerRow);
 
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         db = CctvDatabase.get(this);
@@ -165,8 +159,31 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         adapter = new CameraAdapter(this, this, favs);
         list.setAdapter(adapter);
 
-        buildCityChips();
-        buildFilterChips();
+        tvJudul.setOnClickListener(v -> showCityPicker());
+        tvJudul.setOnLongClickListener(v -> {
+            showFilterPicker();
+            return true;
+        });
+        tvCountOn.setOnClickListener(v -> {
+            filter = "online".equals(filter) ? "all" : "online";
+            updateHeaderCounts();
+            applyFilter();
+        });
+        tvCountOff.setOnClickListener(v -> {
+            filter = "offline".equals(filter) ? "all" : "offline";
+            updateHeaderCounts();
+            applyFilter();
+        });
+        findViewById(R.id.btnSearchTop).setOnClickListener(v -> {
+            View sr = findViewById(R.id.searchRow);
+            if (sr.getVisibility() == View.VISIBLE) {
+                sr.setVisibility(View.GONE);
+            } else {
+                sr.setVisibility(View.VISIBLE);
+                etSearch.requestFocus();
+            }
+        });
+        findViewById(R.id.btnPingTop).setOnClickListener(v -> btnPing.performClick());
 
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override
@@ -206,10 +223,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
 
         findViewById(R.id.navHome).setOnClickListener(v -> {
             styleBottomNav(R.id.navHome);
-            headerCollapsed = false;
-            if (tvJudul != null) tvJudul.setTextSize(19);
-            if (headerRow != null) headerRow.setVisibility(View.VISIBLE);
-            if (list != null) list.smoothScrollToPosition(0);
+            if (list != null) list.setSelection(0);
         });
         findViewById(R.id.navNearby).setOnClickListener(v -> {
             styleBottomNav(R.id.navNearby);
@@ -221,35 +235,6 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.navAbout).setOnClickListener(v ->
                 startActivity(new Intent(this, AboutActivity.class)));
-
-        headerRow = findViewById(R.id.headerRow);
-        tvJudul = findViewById(R.id.tvJudul);
-        // AbsListView.OnScrollListener (API ListView): onScroll(view, firstVisible,
-        // visibleCount, totalCount) — BUKAN onScrolled(dx,dy) ala RecyclerView.
-        list.setOnScrollListener(new AbsListView.OnScrollListener() {
-            @Override
-            public void onScroll(AbsListView view, int firstVisibleItem,
-                                 int visibleItemCount, int totalItemCount) {
-                View firstChild = view.getChildAt(0);
-                int top = firstChild == null ? 0 : firstChild.getTop();
-                boolean collapsed = firstVisibleItem > 0 || top < -dp(48);
-                if (collapsed != headerCollapsed) {
-                    headerCollapsed = collapsed;
-                    if (headerCollapsed) {
-                        // Scroll ke bawah: header menghilang, judul mengecil dulu.
-                        tvJudul.setTextSize(16);
-                        headerRow.setVisibility(View.GONE);
-                    } else {
-                        tvJudul.setTextSize(19);
-                        headerRow.setVisibility(View.VISIBLE);
-                    }
-                }
-            }
-
-            @Override
-            public void onScrollStateChanged(AbsListView view, int scrollState) {
-            }
-        });
 
         styleBottomNav(R.id.navHome);
         if (tvJudul != null) {
@@ -275,134 +260,89 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             root.setPadding(px, 0, px, 0);
         }
 
+        presence = new PresenceClient(db, count -> ui.post(() -> {
+            if (tvPresence != null) tvPresence.setText("🟢 " + count + " online");
+        }));
+        presence.start();
+
         loadCity(false);
     }
 
-    /* ----------------------------------------------------------- chips */
+    /* ----------------------------------------------------------- header ringkas */
 
-    private void buildCityChips() {
-        cityRow.removeAllViews();
-        cityChips.clear();
-        int enabledCount = 0;
-        if (db != null) {
-            for (String s : Src.ALL) if (db.isCityEnabled(s)) enabledCount++;
-        }
-        boolean showAll = enabledCount == 0;
-        for (String s : Src.ALL) {
-            if (!showAll && db != null && !db.isCityEnabled(s)) continue;
-            TextView t = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(34));
-            lp.rightMargin = dp(8);
-            t.setLayoutParams(lp);
-            t.setGravity(android.view.Gravity.CENTER);
-            t.setPadding(dp(12), 0, dp(12), 0);
-            t.setTextSize(12.5f);
-            t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
-                    android.graphics.Typeface.NORMAL));
-            t.setTag(s);
-            t.setOnClickListener(v -> selectCity((String) v.getTag()));
-            cityRow.addView(t);
-            cityChips.add(t);
-        }
-        styleCityChips();
-    }
-
-    private void styleCityChips() {
+    /** Breadcrumb "CCTV Soloraya › Kota" + hitungan kecil yang bisa diklik. */
+    private void updateHeaderCounts() {
         if (tvJudul != null) {
-            tvJudul.setText("CCTV Soloraya › " + Src.label(city));
+            tvJudul.setText("CCTV Soloraya \u203a " + Src.label(city));
         }
-        for (TextView t : cityChips) {
-            String s = (String) t.getTag();
-            boolean sel = s.equals(city);
-            t.setBackgroundResource(sel ? R.drawable.bg_chip_sel : R.drawable.bg_chip);
-
-            SpannableStringBuilder sb = new SpannableStringBuilder(Src.label(s));
-            Integer count = cityCounts.get(s);
-            if (count != null) {
-                int start = sb.length();
-                sb.append("  ").append(String.valueOf(count));
-                sb.setSpan(new RelativeSizeSpan(0.82f), start, sb.length(),
-                        Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.setSpan(new ForegroundColorSpan(sel ? 0xCCFFFFFF : 0xFF58708F),
-                        start, sb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            t.setText(sb);
-            t.setTextColor(sel ? Color.WHITE : 0xFF354D68);
+        int on = 0, off = 0;
+        for (Camera c : all) {
+            if (c.online == Boolean.TRUE) on++;
+            else if (c.online == Boolean.FALSE) off++;
+        }
+        if (tvCountOn != null) {
+            tvCountOn.setText(on + " aktif");
+            tvCountOn.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                    "online".equals(filter) ? android.graphics.Typeface.BOLD
+                            : android.graphics.Typeface.NORMAL));
+        }
+        if (tvCountOff != null) {
+            tvCountOff.setText(off + " off");
+            tvCountOff.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                    "offline".equals(filter) ? android.graphics.Typeface.BOLD
+                            : android.graphics.Typeface.NORMAL));
         }
     }
 
-    private void buildFilterChips() {
-        tabRow.removeAllViews();
-        tabChips.clear();
-        String[][] defs = {
-                {"all", "Semua"},
-                {"online", "Aktif"},
-                {"offline", "Nonaktif"},
-                {"fav", "Favorit"}
-        };
-        for (String[] d : defs) {
-            TextView t = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(30));
-            lp.rightMargin = dp(8);
-            t.setLayoutParams(lp);
-            t.setGravity(android.view.Gravity.CENTER);
-            t.setPadding(dp(12), 0, dp(12), 0);
-            t.setTextSize(12f);
-            t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
-                    android.graphics.Typeface.NORMAL));
-            t.setTag(d[0]);
-            t.setOnClickListener(v -> {
-                filter = (String) v.getTag();
-                styleFilterChips();
-                applyFilter();
-            });
-            tabRow.addView(t);
-            tabChips.put(d[0], t);
-            tabLabels.put(d[0], d[1]);
+    private void showCityPicker() {
+        final List<String> enabled = new ArrayList<>();
+        for (String src : Src.ALL) {
+            if (db == null || db.isCityEnabled(src)) enabled.add(src);
         }
-        styleFilterChips();
+        if (enabled.isEmpty()) enabled.addAll(Arrays.asList(Src.ALL));
+        String[] labels = new String[enabled.size()];
+        for (int i = 0; i < enabled.size(); i++) {
+            Integer n = cityCounts.get(enabled.get(i));
+            labels[i] = Src.label(enabled.get(i)) + (n != null ? " \u2014 " + n + " kamera" : "");
+        }
+        int checked = Math.max(0, enabled.indexOf(city));
+        new AlertDialog.Builder(this)
+                .setTitle("Pilih Wilayah")
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    String picked = enabled.get(which);
+                    d.dismiss();
+                    selectCity(picked);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
-    private void styleFilterChips() {
-        for (Map.Entry<String, TextView> e : tabChips.entrySet()) {
-            boolean sel = e.getKey().equals(filter);
-            TextView t = e.getValue();
-            t.setBackgroundResource(sel ? R.drawable.bg_chip_sel : R.drawable.bg_chip);
-            t.setTextColor(sel ? Color.WHITE : 0xFF354D68);
-        }
-        updateTabChips();
-    }
-
-    private void updateTabChips() {
+    private void showFilterPicker() {
         int on = 0, off = 0, fav = 0;
         for (Camera c : all) {
             if (c.online == Boolean.TRUE) on++;
             else if (c.online == Boolean.FALSE) off++;
             if (favs.contains(c.key())) fav++;
         }
-        setTabText("all", all.size());
-        setTabText("online", on);
-        setTabText("offline", off);
-        setTabText("fav", fav);
-    }
-
-    private void setTabText(String key, int count) {
-        TextView t = tabChips.get(key);
-        if (t == null) return;
-        String label = tabLabels.get(key);
-        if (label == null) label = key;
-        boolean sel = key.equals(filter);
-
-        SpannableStringBuilder sb = new SpannableStringBuilder(label);
-        int start = sb.length();
-        sb.append("  ").append(String.valueOf(count));
-        sb.setSpan(new RelativeSizeSpan(0.84f), start, sb.length(),
-                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new ForegroundColorSpan(sel ? 0xCCFFFFFF : 0xFF58708F),
-                start, sb.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        t.setText(sb);
+        final String[] keys = {"all", "online", "offline", "fav"};
+        String[] labels = {
+                "Semua \u2014 " + all.size(),
+                "Aktif \u2014 " + on,
+                "Nonaktif \u2014 " + off,
+                "Favorit \u2014 " + fav
+        };
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(filter)) checked = i;
+        new AlertDialog.Builder(this)
+                .setTitle("Tampilkan")
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    filter = keys[which];
+                    d.dismiss();
+                    updateHeaderCounts();
+                    applyFilter();
+                })
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     /* ----------------------------------------------------------- muat data */
@@ -412,8 +352,8 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         city = s;
         filter = "online";
         etSearch.setText("");
-        styleCityChips();
-        styleFilterChips();
+        updateHeaderCounts();
+        updateHeaderCounts();
         loadCity(false);
     }
 
@@ -436,10 +376,11 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         list.setVisibility(View.GONE);
         empty.setVisibility(View.GONE);
         loadingText.setText(getString(R.string.memuat, Src.label(city)));
-        tvSubtitle.setText("Memuat " + Src.label(city) + "…");
+        if (tvCountOn != null) tvCountOn.setText("… aktif");
+        if (tvCountOff != null) tvCountOff.setText("… off");
         updateStats();
-        updateTabChips();
-        styleCityChips();
+        updateHeaderCounts();
+        updateHeaderCounts();
 
         pool.execute(() -> {
             try {
@@ -463,9 +404,9 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                     loading.setVisibility(View.GONE);
                     list.setVisibility(View.VISIBLE);
 
-                    styleCityChips();
+                    updateHeaderCounts();
                     updateStats();
-                    updateTabChips();
+                    updateHeaderCounts();
                     applyFilter();
                     maybeShowPromoPopup();
 
@@ -555,25 +496,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     /* ----------------------------------------------------------- statistik */
 
     private void updateStats() {
-        int on = 0, off = 0, n = 0;
-        long sum = 0;
-        for (Camera c : all) {
-            if (c.online == Boolean.TRUE) on++;
-            else if (c.online == Boolean.FALSE) off++;
-            if (c.pingMs != null) {
-                sum += c.pingMs;
-                n++;
-            }
-        }
-
-        statTotal.setText(String.valueOf(all.size()));
-        statOnline.setText(String.valueOf(on));
-        statOffline.setText(String.valueOf(off));
-        statPing.setText(n == 0 ? "—" : String.valueOf(Math.round((double) sum / n)));
-
-        if (!loadingNow) {
-            tvSubtitle.setText(all.size() + " kamera · " + on + " aktif");
-        }
+        updateHeaderCounts();
     }
 
     /* ----------------------------------------------------------- uji */
@@ -649,6 +572,11 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             if (tr.bmp != null) {
                 mem.put(c.key(), tr.bmp);
             }
+        } else if (tr.keepOnline) {
+            // Status resmi portal LIVE dipertahankan walau thumbnail lambat/gagal.
+            c.online = true;
+            c.pingMs = null;
+            c.pingError = tr.error;
         } else {
             c.online = false;
             c.pingMs = null;
@@ -665,7 +593,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         }
         adapter.notifyDataSetChanged();
         updateStats();
-        updateTabChips();
+        updateHeaderCounts();
     }
 
     private void finishExplicit(TestRun r) {
@@ -711,6 +639,8 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         i.putExtra("pageUrl", c.pageUrl);
         i.putExtra("youtubeUrl", c.youtubeUrl);
         i.putExtra("twitchUrl", c.twitchUrl);
+        i.putExtra("youtubeUrl", c.youtubeUrl);
+        i.putExtra("twitchUrl", c.twitchUrl);
         i.putExtra("ping", c.pingMs == null ? -1L : c.pingMs);
         startActivity(i);
     }
@@ -740,7 +670,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
         }
 
         adapter.notifyDataSetChanged();
-        updateTabChips();
+        updateHeaderCounts();
         if ("fav".equals(filter)) applyFilter();
     }
 
@@ -761,7 +691,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
 
     @Override
     public Bitmap bitmap(Camera c) {
-        if (Src.WONOGIRI.equals(c.source)) return null;
+        if (!"mjpeg".equals(c.liveType) && !"flv".equals(c.liveType)) return null;
         Bitmap b = mem.get(c.key());
         if (b == null && c.imgState == 2) c.imgState = 0;
         return b;
@@ -819,20 +749,35 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             db.putSetting("promo_last_day", today);
         } catch (Exception ignored) {
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.promo_judul)
-                .setMessage(getString(R.string.promo_isi) + "\n\n"
-                        + getString(R.string.promo_kontak))
-                .setPositiveButton("Chat WhatsApp", (d, w) -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://wa.me/6282213028718?text="
-                                        + Repo.enc(getString(R.string.wa_chat)))));
-                    } catch (Exception ignored) {
-                    }
-                })
-                .setNegativeButton("Tutup ✕", null)
-                .show();
+        final Dialog dialog = new Dialog(this);
+        dialog.setContentView(R.layout.dialog_promo);
+        dialog.setCanceledOnTouchOutside(true);
+        android.view.Window dw = dialog.getWindow();
+        if (dw != null) {
+            dw.setBackgroundDrawableResource(android.R.color.transparent);
+            android.view.WindowManager.LayoutParams lp = dw.getAttributes();
+            lp.width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+            dw.setAttributes(lp);
+        }
+        View.OnClickListener close = v -> dialog.dismiss();
+        View btnX = dialog.findViewById(R.id.btnPromoX);
+        if (btnX != null) btnX.setOnClickListener(close);
+        View btnClose = dialog.findViewById(R.id.btnPromoClose);
+        if (btnClose != null) btnClose.setOnClickListener(close);
+        View btnWa = dialog.findViewById(R.id.btnPromoWa);
+        if (btnWa != null) {
+            btnWa.setOnClickListener(v -> {
+                dialog.dismiss();
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://wa.me/6282213028718?text="
+                                    + Repo.enc(getString(R.string.wa_chat)))));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+        dialog.show();
     }
 
     private String firstEnabledCity() {
@@ -862,12 +807,12 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
             String next = firstEnabledCity();
             if (next != null && !next.equals(city)) {
                 city = next;
-                buildCityChips();
+                updateHeaderCounts();
                 loadCity(false);
                 return;
             }
         }
-        buildCityChips();
+        updateHeaderCounts();
         if (!loadingNow) {
             // Kamera yang baru dinonaktifkan di Pengaturan harus hilang dari daftar.
             Set<String> disabled = db.disabledCameraKeys();
@@ -882,10 +827,10 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
                     cityCounts.put(city, kept.size());
                 }
             }
-            styleCityChips();
+            updateHeaderCounts();
             updateStats();
             applyFilter();
-            updateTabChips();
+            updateHeaderCounts();
         }
     }
 
@@ -893,6 +838,7 @@ public class MainActivity extends Activity implements CameraAdapter.Host {
     protected void onDestroy() {
         generation++;
         run = null;
+        if (presence != null) presence.stop();
         if (pool != null) pool.shutdownNow();
         super.onDestroy();
     }

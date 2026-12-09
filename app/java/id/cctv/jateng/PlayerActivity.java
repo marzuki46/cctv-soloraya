@@ -18,6 +18,7 @@ import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -66,6 +67,7 @@ public class PlayerActivity extends Activity {
     private boolean aktif;
     private boolean paused;
     private boolean frameShown;
+    private boolean triedOfficialFallback;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -153,14 +155,22 @@ public class PlayerActivity extends Activity {
             pool.execute(() -> {
                 try {
                     CctvDatabase pdb = CctvDatabase.get(PlayerActivity.this);
-                    final CognitiveEngine.Plan plan = CognitiveEngine.plan(probe, pdb);
+                    // Penalaran tetap jalan & tercatat di latar, tapi pengguna hanya
+                    // melihat info berguna: cuaca di titik ini + status ping terakhir.
+                    CognitiveEngine.plan(probe, pdb);
+                    final String wx = Weather.forCamera(probe, pdb);
                     ui.post(() -> {
-                        if (insight == null || plan == null) return;
-                        String text = "🧠 " + plan.executionStage2;
-                        if (plan.recommendation != null && !plan.recommendation.isEmpty()) {
-                            text += " " + plan.recommendation;
+                        if (insight == null) return;
+                        StringBuilder text = new StringBuilder();
+                        if (wx != null && !wx.isEmpty()) {
+                            text.append(wx).append(" · ");
                         }
-                        insight.setText(text);
+                        if (probe.pingMs != null) {
+                            text.append("Ping terakhir ").append(probe.pingMs).append(" ms");
+                        } else {
+                            text.append("Belum dicek — kembali ke beranda lalu tap Ping");
+                        }
+                        insight.setText(text.toString());
                         insight.setVisibility(View.VISIBLE);
                     });
                 } catch (Exception ignored) {
@@ -326,6 +336,52 @@ public class PlayerActivity extends Activity {
         });
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view,
+                                                              WebResourceRequest request) {
+                // Siaran Karanganyar (.m3u8 + segmen) hanya mengizinkan Referer/Origin
+                // domain resmi. Teruskan header itu untuk host stream-nya saja,
+                // sama seperti yang dilakukan dashboard resmi di browser.
+                try {
+                    String u = request.getUrl() == null ? "" : request.getUrl().toString();
+                    if (!u.contains("cctv.karanganyarkab.go.id/stream/")) return null;
+                    java.net.HttpURLConnection c =
+                            (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setConnectTimeout(10000);
+                    c.setReadTimeout(20000);
+                    c.setRequestProperty("User-Agent", Http.UA);
+                    c.setRequestProperty("Referer", Repo.KRA_SITE + "/");
+                    c.setRequestProperty("Origin", Repo.KRA_SITE);
+                    java.util.Map<String, String> reqHeaders = request.getRequestHeaders();
+                    if (reqHeaders != null) {
+                        for (java.util.Map.Entry<String, String> e : reqHeaders.entrySet()) {
+                            if (!"Referer".equalsIgnoreCase(e.getKey())
+                                    && !"Origin".equalsIgnoreCase(e.getKey())) {
+                                c.setRequestProperty(e.getKey(), e.getValue());
+                            }
+                        }
+                    }
+                    int code = c.getResponseCode();
+                    String mime = c.getContentType();
+                    if (mime == null) {
+                        mime = u.contains(".m3u8")
+                                ? "application/vnd.apple.mpegurl" : "video/mp2t";
+                    }
+                    String reason = code == 200 ? "OK" : ("HTTP " + code);
+                    java.util.Map<String, String> respHeaders = new java.util.HashMap<>();
+                    for (java.util.Map.Entry<String, java.util.List<String>> e
+                            : c.getHeaderFields().entrySet()) {
+                        if (e.getKey() == null || e.getValue() == null
+                                || e.getValue().isEmpty()) continue;
+                        respHeaders.put(e.getKey(), e.getValue().get(0));
+                    }
+                    return new WebResourceResponse(mime, "UTF-8", code, reason,
+                            respHeaders, c.getInputStream());
+                } catch (Exception ignored) {
+                    return null;
+                }
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith("about:")) return;
                 if ("youtube".equals(playerMode) || "twitch".equals(playerMode)) {
@@ -360,6 +416,7 @@ public class PlayerActivity extends Activity {
         stopPlayback();
 
         frameShown = false;
+        triedOfficialFallback = false;
         mulaiAt = SystemClock.elapsedRealtime();
         errorBox.setVisibility(View.GONE);
         loadingBox.setVisibility(View.VISIBLE);
@@ -429,6 +486,17 @@ public class PlayerActivity extends Activity {
             }
             String sep = twitchUrl.contains("?") ? "&" : "?";
             web.loadUrl(twitchUrl + sep + "parent=" + parent + "&muted=true&autoplay=true");
+        } else if ("hls".equals(playerMode)) {
+            mjpeg.setVisibility(View.GONE);
+            web.setVisibility(View.VISIBLE);
+            String url = "file:///android_asset/player_hls.html?u=" + Repo.enc(liveUrl);
+            if (Src.KARANGANYAR.equals(source)) {
+                java.util.Map<String, String> hdrs = Http.h(
+                        "Referer", Repo.KRA_SITE + "/", "Origin", Repo.KRA_SITE);
+                web.loadUrl(url, hdrs);
+            } else {
+                web.loadUrl(url);
+            }
         } else if ("flv".equals(playerMode)) {
             mjpeg.setVisibility(View.GONE);
             web.setVisibility(View.VISIBLE);
@@ -501,8 +569,22 @@ public class PlayerActivity extends Activity {
 
         @JavascriptInterface
         public void onError(String message) {
-            ui.post(() -> showError(getString(R.string.stream_gagal),
-                    message == null ? "" : message));
+            ui.post(() -> {
+                // Karanganyar H.265: bila HLS langsung gagal di perangkat ini,
+                // coba sekali lewat dashboard resmi (#slug) yang punya jalur WASM.
+                if (Src.KARANGANYAR.equals(source) && "hls".equals(playerMode)
+                        && !triedOfficialFallback && aktif) {
+                    triedOfficialFallback = true;
+                    playerMode = "iframe";
+                    loadingBox.setVisibility(View.VISIBLE);
+                    loadingText.setText(R.string.menghubungkan_resmi);
+                    web.setVisibility(View.VISIBLE);
+                    web.loadUrl(pageUrl);
+                    return;
+                }
+                showError(getString(R.string.stream_gagal),
+                        message == null ? "" : message);
+            });
         }
     }
 

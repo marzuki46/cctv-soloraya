@@ -76,7 +76,7 @@ public class CameraAdapter extends BaseAdapter {
 
         h.name.setText(c.name);
         h.meta.setText(host.sourceLabel(c.source) + " · "
-                + (c.id.length() > 12 ? "kanal resmi" : "#" + c.id));
+                + (c.id.length() > 8 ? "kanal resmi" : "#" + c.id));
 
         if (c.online == null) {
             pill(h.status, "MEMUAT", R.drawable.bg_pill_unknown, 0xFFFFD47A);
@@ -103,7 +103,7 @@ public class CameraAdapter extends BaseAdapter {
             h.ping.setVisibility(View.GONE);
         }
 
-        boolean punyaGambar = !Src.WONOGIRI.equals(c.source);
+        boolean punyaGambar = "mjpeg".equals(c.liveType) || "flv".equals(c.liveType);
         Bitmap b = punyaGambar ? host.bitmap(c) : null;
         if (b != null && !b.isRecycled()) {
             h.thumb.setImageBitmap(b);
@@ -133,7 +133,11 @@ public class CameraAdapter extends BaseAdapter {
     }
 
     private String placeholderText(Camera c) {
-        if (Src.WONOGIRI.equals(c.source)) {
+        if ("hls".equals(c.liveType)) {
+            if (c.online == Boolean.FALSE) return "Kamera tidak merespons";
+            return "Live streaming · ketuk untuk membuka";
+        }
+        if ("iframe".equals(c.liveType)) {
             if (c.online == Boolean.FALSE) return "Pemutar resmi tidak merespons";
             return "Pemutar resmi · ketuk untuk membuka";
         }

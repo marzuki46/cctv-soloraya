@@ -54,51 +54,76 @@ public final class Http {
 
     public static Res get(String url, Map<String, String> headers, int timeoutMs, boolean insecure) {
         long t0 = SystemClock.elapsedRealtime();
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            if (c instanceof HttpsURLConnection) {
-                HttpsURLConnection s = (HttpsURLConnection) c;
-                if (insecure) {
-                    s.setSSLSocketFactory(trustAll());
-                    s.setHostnameVerifier((host, session) -> true);
-                }
-            }
-            c.setConnectTimeout(timeoutMs);
-            c.setReadTimeout(timeoutMs);
-            c.setInstanceFollowRedirects(true);
-            c.setRequestProperty("User-Agent", UA);
-            c.setRequestProperty("Accept", "*/*");
-            if (headers != null) {
-                for (Map.Entry<String, String> e : headers.entrySet()) {
-                    if (e.getValue() != null) c.setRequestProperty(e.getKey(), e.getValue());
-                }
-            }
-
-            int code = c.getResponseCode();
-            String ct = c.getContentType();
-
-            InputStream in = null;
+        String current = url;
+        // HttpURLConnection bawaan TIDAK mengikuti redirect lintas-protokol
+        // (mis. Solo: https /index.php/cctv -> http /cctv = 301). Ikuti manual
+        // sampai 5 kali; target http ditulis ulang ke https (cleartext dilarang).
+        for (int hop = 0; hop <= 5; hop++) {
+            HttpURLConnection c = null;
             try {
-                in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-            } catch (Exception ignored) {
-            }
-            byte[] data = read(in, 4 * 1024 * 1024);
+                c = (HttpURLConnection) new URL(current).openConnection();
+                if (c instanceof HttpsURLConnection) {
+                    HttpsURLConnection s = (HttpsURLConnection) c;
+                    if (insecure) {
+                        s.setSSLSocketFactory(trustAll());
+                        s.setHostnameVerifier((host, session) -> true);
+                    }
+                }
+                c.setConnectTimeout(timeoutMs);
+                c.setReadTimeout(timeoutMs);
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent", UA);
+                c.setRequestProperty("Accept", "*/*");
+                if (headers != null) {
+                    for (Map.Entry<String, String> e : headers.entrySet()) {
+                        if (e.getValue() != null) c.setRequestProperty(e.getKey(), e.getValue());
+                    }
+                }
 
-            Res r = new Res();
-            r.code = code;
-            r.contentType = ct;
-            r.data = data;
-            r.ms = SystemClock.elapsedRealtime() - t0;
-            return r;
-        } catch (Exception e) {
-            Res r = new Res();
-            r.ms = SystemClock.elapsedRealtime() - t0;
-            r.error = e.getClass().getSimpleName() + (e.getMessage() != null ? ": " + e.getMessage() : "");
-            return r;
-        } finally {
-            if (c != null) c.disconnect();
+                int code = c.getResponseCode();
+                if (code == 301 || code == 302 || code == 303
+                        || code == 307 || code == 308) {
+                    String loc = c.getHeaderField("Location");
+                    if (loc != null && hop < 5) {
+                        URL next = new URL(new URL(current), loc);
+                        if ("http".equals(next.getProtocol())) {
+                            String q = next.getQuery() == null ? "" : "?" + next.getQuery();
+                            next = new URL("https", next.getHost(), next.getPort(),
+                                    next.getPath() + q);
+                        }
+                        current = next.toString();
+                        continue;
+                    }
+                }
+                String ct = c.getContentType();
+
+                InputStream in = null;
+                try {
+                    in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                } catch (Exception ignored) {
+                }
+                byte[] data = read(in, 4 * 1024 * 1024);
+
+                Res r = new Res();
+                r.code = code;
+                r.contentType = ct;
+                r.data = data;
+                r.ms = SystemClock.elapsedRealtime() - t0;
+                return r;
+            } catch (Exception e) {
+                Res r = new Res();
+                r.ms = SystemClock.elapsedRealtime() - t0;
+                r.error = e.getClass().getSimpleName()
+                        + (e.getMessage() != null ? ": " + e.getMessage() : "");
+                return r;
+            } finally {
+                if (c != null) c.disconnect();
+            }
         }
+        Res r = new Res();
+        r.error = "Terlalu banyak redirect";
+        r.ms = SystemClock.elapsedRealtime() - t0;
+        return r;
     }
 
     private static byte[] read(InputStream in, int limit) throws IOException {

@@ -10,204 +10,141 @@
         android:id="@+id/headerRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="4dp">
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="2dp">
 
             <TextView
                 android:id="@+id/tvJudul"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="-0.01"
                 android:maxLines="1"
                 android:text="CCTV Soloraya › Sukoharjo"
                 android:textColor="@color/text"
-                android:textSize="19sp" />
+                android:textSize="17sp" />
 
             <TextView
-                android:id="@+id/tvSubtitle"
-                android:layout_width="match_parent"
+                android:id="@+id/tvCountOn"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/memuat_singkat"
-                android:textColor="@color/muted"
+                android:layout_marginStart="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="6dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="5dp"
+                android:text="— aktif"
+                android:textColor="@color/green"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="·"
+                android:textColor="@color/muted2"
                 android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvCountOff"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:paddingStart="4dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="5dp"
+                android:text="— off"
+                android:textColor="@color/red"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/tvPresence"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_pill_live"
+                android:contentDescription="Pengguna CCTV Soloraya yang sedang online"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp"
+                android:text="🟢 … online"
+                android:textColor="#7BF0B2"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
-        <ImageButton
-            android:id="@+id/btnRefresh"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_circle_btn"
-            android:contentDescription="@string/muat_ulang"
-            android:padding="9dp"
-            android:src="@drawable/ic_refresh"
-            android:tint="@color/accent" />
-    </LinearLayout>
-
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:scrollbars="none">
-
         <LinearLayout
-            android:id="@+id/cityRow"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingTop="4dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="4dp" />
-    </HorizontalScrollView>
+            android:paddingBottom="6dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="16dp"
-        android:background="@drawable/bg_card"
-        android:elevation="2dp"
-        android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="8dp">
+            <ImageButton
+                android:id="@+id/btnSearchTop"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_circle_btn"
+                android:contentDescription="Cari kamera"
+                android:padding="8dp"
+                android:src="@drawable/ic_search"
+                android:tint="@color/accent" />
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
+            <ImageButton
+                android:id="@+id/btnPingTop"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_circle_btn"
+                android:contentDescription="@string/ping"
+                android:padding="8dp"
+                android:src="@drawable/ic_ping"
+                android:tint="@color/accent" />
 
-            <TextView
-                android:id="@+id/statTotal"
-                style="@style/StatValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="—" />
-
-            <TextView
-                style="@style/StatLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="TOTAL" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center_vertical"
-            android:background="@color/border" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/statOnline"
-                style="@style/StatValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="—"
-                android:textColor="@color/green" />
-
-            <TextView
-                style="@style/StatLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="ONLINE" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center_vertical"
-            android:background="@color/border" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/statOffline"
-                style="@style/StatValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="—"
-                android:textColor="@color/red" />
-
-            <TextView
-                style="@style/StatLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="NONAKTIF" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center_vertical"
-            android:background="@color/border" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/statPing"
-                style="@style/StatValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="—"
-                android:textColor="@color/amber" />
-
-            <TextView
-                style="@style/StatLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="PING (MS)" />
+            <ImageButton
+                android:id="@+id/btnRefresh"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_circle_btn"
+                android:contentDescription="@string/muat_ulang"
+                android:padding="8dp"
+                android:src="@drawable/ic_refresh"
+                android:tint="@color/accent" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/searchRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="2dp"
         android:layout_marginEnd="16dp"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:visibility="gone">
 
         <EditText
             android:id="@+id/etSearch"
@@ -251,23 +188,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:scrollbars="none">
-
-        <LinearLayout
-            android:id="@+id/tabRow"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="2dp" />
-    </HorizontalScrollView>
-
     <ProgressBar
         android:id="@+id/barTest"
         style="?android:attr/progressBarStyleHorizontal"
@@ -297,6 +217,7 @@
             android:paddingEnd="14dp"
             android:paddingBottom="20dp"
             android:scrollbars="none"
+            android:listSelector="@android:color/transparent"
             android:stretchMode="columnWidth"
             android:verticalSpacing="12dp" />
 
@@ -318,7 +239,6 @@
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:layout_gravity="center"
-                    android:alpha="0.7"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_camera"
                     android:tint="@color/muted" />

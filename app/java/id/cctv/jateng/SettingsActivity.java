@@ -65,14 +65,18 @@ public class SettingsActivity extends Activity {
         // --- Kota yang ditampilkan
         LinearLayout cityCard = card();
         cityCard.addView(section("Kota yang Ditampilkan"));
-        cityCard.addView(body("Aktifkan kota yang ingin muncul sebagai tab di Beranda. "
+        cityCard.addView(body("Aktifkan kota yang ingin muncul di pilihan wilayah Beranda. "
                 + "Kota nonaktif disembunyikan (relatif lebih ringan & fokus)."));
         for (final String s : Src.ALL) {
             boolean on = db.isCityEnabled(s);
             LinearLayout row = switchRow(Src.label(s),
-                    s.equals(Src.SUKOHARJO) ? "Dishub Sukoharjo · MJPEG"
+                    s.equals(Src.SUKOHARJO) ? "Dishub Sukoharjo · MJPEG + YouTube"
                             : s.equals(Src.SOLO) ? "ATCS Solo · FLV"
-                            : "Smart City Wonogiri · Pemutar resmi",
+                            : s.equals(Src.WONOGIRI) ? "Smart City Wonogiri · Pemutar resmi"
+                            : s.equals(Src.KARANGANYAR) ? "Diskominfo Karanganyar · HLS"
+                            : s.equals(Src.SRAGEN) ? "Dishub Sragen · YouTube resmi"
+                            : s.equals(Src.BOYOLALI) ? "Dishub Boyolali · HLS"
+                            : "Pemkab Klaten · HLS",
                     on, (btn, checked) -> {
                         db.setCityEnabled(s, checked);
                         Toast.makeText(SettingsActivity.this,
@@ -99,14 +103,14 @@ public class SettingsActivity extends Activity {
 
         // --- Otak aplikasi
         LinearLayout brainCard = card();
-        brainCard.addView(section("🧠 Otak Aplikasi — Smart Cognitive Engine"));
+        brainCard.addView(section("Info untuk Kamu"));
         tvBrain = body("");
-        tvBrain.setTextColor(0xFFC7D6EF);
+        tvBrain.setTextColor(0xFF354D68);
         brainCard.addView(tvBrain);
-        Button analyze = ghostButton("Analisis Ulang Sekarang");
+        Button analyze = ghostButton("Muat Ulang Info");
         analyze.setOnClickListener(v -> {
             refreshBrain();
-            Toast.makeText(this, "Analisis selesai — hanya dari fakta SQLite & ping.",
+            Toast.makeText(this, "Info diperbarui.",
                     Toast.LENGTH_SHORT).show();
         });
         brainCard.addView(analyze);
@@ -341,30 +345,28 @@ public class SettingsActivity extends Activity {
 
     private void refreshBrain() {
         if (tvBrain == null) return;
-        try {
-            List<Camera> cams = db.allCameras();
+        tvBrain.setText("Memuat info cuaca…");
+        pool.execute(() -> {
             StringBuilder sb = new StringBuilder();
-            sb.append("Sinkronisasi waktu: ").append(CognitiveEngine.todayLabel());
-            if (CognitiveEngine.isClockSuspicious()) {
-                sb.append(" ⚠️ Tahun jam perangkat ").append(CognitiveEngine.currentYear())
-                        .append(" terdeteksi tidak wajar.");
-            } else {
-                sb.append(" · tahun aktif ").append(CognitiveEngine.currentYear()).append(" ✓");
+            sb.append(CognitiveEngine.todayLabel()).append("\n");
+            int shown = 0;
+            for (String src : Src.ALL) {
+                if (shown >= 3) break;
+                if (!db.isCityEnabled(src)) continue;
+                String wx = Weather.forCity(src, db);
+                if (wx != null) {
+                    sb.append(Src.label(src)).append(": ").append(wx).append("\n");
+                    shown++;
+                }
             }
-            sb.append("\nMemori topik: ").append(db.distinctTopicCount())
-                    .append(" topik unik · ").append(cams.size())
-                    .append(" titik tersimpan di SQLite.");
-            sb.append("\n").append(CognitiveEngine.recommendNext(cams, db));
-            List<String> logs = db.recentReasoning(3);
-            if (!logs.isEmpty()) {
-                sb.append("\nLog penalaran terakhir:");
-                for (String log : logs) sb.append("\n• ").append(log);
-            }
-            sb.append("\nPrinsip: hanya fakta SQLite/ping — tidak ada nama, waktu, atau angka karangan.");
-            tvBrain.setText(sb.toString());
-        } catch (Exception e) {
-            tvBrain.setText("Engine belum dapat membaca SQLite: " + e.getMessage());
-        }
+            if (shown == 0) sb.append("Cuaca belum tersedia (perlu internet).\n");
+            String rec = CognitiveEngine.recommendNext(db.allCameras(), db);
+            sb.append(rec.replace("Rekomendasi berikutnya:", "Tontonan berikutnya:"));
+            final String text = sb.toString();
+            ui.post(() -> {
+                if (tvBrain != null) tvBrain.setText(text);
+            });
+        });
     }
 
     private void refreshDataInfo() {
@@ -374,8 +376,8 @@ public class SettingsActivity extends Activity {
             int favs = db.favoriteKeys().size();
             int topics = db.distinctTopicCount();
             tvDataInfo.setText(cams + " kamera tersimpan · " + favs
-                    + " favorit · " + topics + " topik dalam memori tontonan.\n"
-                    + "Database SQLite di penyimpanan internal aplikasi.");
+                    + " favorit.\n"
+                    + "Tersimpan aman di HP ini.");
         } catch (Exception e) {
             tvDataInfo.setText("Tidak dapat membaca database: " + e.getMessage());
         }

@@ -397,7 +397,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:text="🧠 Otak Aplikasi — Anti-Halusinasi"
+                android:text="Info untuk Kamu"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp" />
 
@@ -422,7 +422,7 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:stateListAnimator="@null"
-                android:text="Analisis Sekarang"
+                android:text="Muat Ulang Info"
                 android:textAllCaps="false"
                 android:textColor="@color/text"
                 android:textSize="12.5sp"

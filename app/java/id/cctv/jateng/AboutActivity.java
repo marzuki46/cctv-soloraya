@@ -57,37 +57,34 @@ public class AboutActivity extends Activity {
 
     private void refreshBrain(boolean announce) {
         if (tvBrain == null) return;
-        try {
-            List<Camera> cams = db.allCameras();
-            String rec = CognitiveEngine.recommendNext(cams, db);
-            StringBuilder sb = new StringBuilder();
-            sb.append("1) Sinkronisasi Waktu Aktual — ")
-                    .append(CognitiveEngine.todayLabel());
-            if (CognitiveEngine.isClockSuspicious()) {
-                sb.append(" ⚠️ Jam perangkat terdeteksi tidak wajar (tahun ")
-                        .append(CognitiveEngine.currentYear()).append(").");
-            } else {
-                sb.append(" · tahun aktif ").append(CognitiveEngine.currentYear()).append(".");
+        tvBrain.setText("Memuat info…");
+        new Thread(() -> {
+            String text;
+            try {
+                StringBuilder sb = new StringBuilder();
+                sb.append(CognitiveEngine.todayLabel()).append("\n");
+                String wx = Weather.forCity(Src.SUKOHARJO, db);
+                if (wx != null) sb.append("Sukoharjo: ").append(wx).append("\n");
+                String wx2 = Weather.forCity(Src.SOLO, db);
+                if (wx2 != null) sb.append("Solo: ").append(wx2).append("\n");
+                String rec = CognitiveEngine.recommendNext(db.allCameras(), db);
+                sb.append(rec.replace("Rekomendasi berikutnya:", "Tontonan berikutnya:"));
+                text = sb.toString();
+                if (announce) {
+                    db.logReasoning("about-info", "", text);
+                }
+            } catch (Exception e) {
+                text = "Info belum tersedia. Periksa internet lalu muat ulang.";
             }
-            sb.append("\n\n2) Memori Topik Jangka Panjang — ")
-                    .append(cams.size()).append(" titik kamera tersimpan di SQLite, ")
-                    .append(db.distinctTopicCount())
-                    .append(" topik unik pernah ditonton. Rekomendasi menghindari duplikasi tontonan <24 jam.");
-            sb.append("\n\n3) Perencanaan Outline 2 Tahap — Tahap 1 merancang konteks + pain point, "
-                    + "Tahap 2 mengeksekusi hanya dari fakta SQLite/ping terverifikasi.");
-            sb.append("\n\n").append(rec);
-            tvBrain.setText(sb.toString());
-            if (announce) {
-                db.logReasoning("about-analyze", "",
-                        "Analisis dari halaman Tentang: " + rec);
-                Toast.makeText(this, "Analisis selesai (grounded dari SQLite).",
-                        Toast.LENGTH_SHORT).show();
-            }
-        } catch (Exception e) {
-            tvBrain.setText("Otak aplikasi belum dapat membaca SQLite: " + e.getMessage()
-                    + "\n\n1) Waktu dikunci dari jam perangkat. 2) Riwayat tersimpan lokal. "
-                    + "3) Outline 2 tahap hanya memakai fakta tersimpan.");
-        }
+            final String out = text;
+            runOnUiThread(() -> {
+                if (tvBrain != null) tvBrain.setText(out);
+                if (announce) {
+                    Toast.makeText(AboutActivity.this, "Info diperbarui.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        }, "about-info").start();
     }
 
     private void openUrl(String url) {

@@ -25,7 +25,7 @@ public final class Repo {
     private static final String SUKO_ZM = "https://zmcctv.sukoharjokab.go.id";
 
     public static final String SOLO_SITE = "https://ccroom-dishub.surakarta.go.id";
-    public static final String SOLO_PAGE = SOLO_SITE + "/index.php/cctv";
+    public static final String SOLO_PAGE = SOLO_SITE + "/cctv";
     private static final String SOLO_REF = SOLO_SITE + "/";
 
     public static final String WONO_PAGE =
@@ -77,6 +77,10 @@ public final class Repo {
     public static List<Camera> load(String source) throws Exception {
         if (Src.SUKOHARJO.equals(source)) return loadSukoharjo();
         if (Src.SOLO.equals(source)) return loadSolo();
+        if (Src.KARANGANYAR.equals(source)) return loadKaranganyar();
+        if (Src.BOYOLALI.equals(source)) return loadBoyolali();
+        if (Src.KLATEN.equals(source)) return loadKlaten();
+        if (Src.SRAGEN.equals(source)) return loadSragen();
         return loadWonogiri();
     }
 
@@ -202,8 +206,9 @@ public final class Repo {
                 c.liveUrl = stream;
             }
 
-            // Portal hanya merender <img thumb.jpg> untuk kamera yang benar-benar hidup.
-            boolean hidup = block.contains("<img") && block.contains("thumb.jpg");
+            // Portal hanya merender <img thumb.jpg> / badge LIVE untuk kamera yang hidup.
+            boolean hidup = (block.contains("<img") && block.contains("thumb.jpg"))
+                    || block.contains(">LIVE<");
             if (hidup) {
                 c.online = true;
                 c.onlineResmi = true;
@@ -265,6 +270,198 @@ public final class Repo {
         return out;
     }
 
+    /* --------------------------------------------------------------- kota baru */
+
+    public static final String KRA_SITE = "https://cctv.karanganyarkab.go.id";
+
+    /** Dataset JS resmi Diskominfo Karanganyar: 31 titik, koordinat + HLS + status. */
+    private static List<Camera> loadKaranganyar() throws Exception {
+        Http.Res r = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            r = Http.get(KRA_SITE + "/assets/js/cameras.js",
+                    Http.h("Accept", "text/javascript"), 30000, false);
+            if (r != null && r.ok()) break;
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        if (r == null || !r.ok()) {
+            throw new IOException("Dataset Karanganyar HTTP " + (r == null ? 0 : r.code)
+                    + (r != null && r.error != null ? " (" + r.error + ")" : ""));
+        }
+        String js = r.text();
+
+        List<int[]> spans = new ArrayList<>();
+        List<String[]> heads = new ArrayList<>();
+        Matcher m = Pattern.compile(
+                "\\{\\s*id:\\s*\"([^\"]+)\"\\s*,\\s*nama:\\s*\"([^\"]+)\"").matcher(js);
+        while (m.find()) {
+            spans.add(new int[]{m.start(), m.end()});
+            heads.add(new String[]{m.group(1), m.group(2)});
+        }
+        List<Camera> out = new ArrayList<>();
+        for (int i = 0; i < heads.size(); i++) {
+            int start = spans.get(i)[0];
+            int end = i + 1 < spans.size() ? spans.get(i + 1)[0]
+                    : Math.min(js.length(), start + 3000);
+            String block = js.substring(start, end);
+            String slug = field(block, "slug:\\s*\"([^\"]+)\"");
+            String hls = field(block, "hls_url:\\s*\"([^\"]+)\"");
+            String status = field(block, "status:\\s*\"([^\"]+)\"");
+            String wilayah = field(block, "wilayah:\\s*\"([^\"]+)\"");
+
+            Camera c = new Camera();
+            c.source = Src.KARANGANYAR;
+            c.id = heads.get(i)[0];
+            c.name = decode(heads.get(i)[1]).trim();
+            c.slug = slug == null ? "" : slug;
+            c.ket = wilayah == null || wilayah.isEmpty() ? "Diskominfo" : wilayah;
+            c.lat = parseDouble(field(block, "lat:\\s*(-?[0-9]+(?:\\.[0-9]+)?)"));
+            c.lng = parseDouble(field(block, "lng:\\s*(-?[0-9]+(?:\\.[0-9]+)?)"));
+            c.liveType = "hls";
+            c.liveUrl = hls == null ? "" : (hls.startsWith("http") ? hls : KRA_SITE + hls);
+            c.pageUrl = KRA_SITE + "/#" + c.slug;
+            boolean on = "online".equals(status);
+            c.online = on;
+            c.onlineResmi = on;
+            if (!c.name.isEmpty()) out.add(c);
+        }
+        if (out.isEmpty()) throw new IOException("Daftar kamera Karanganyar kosong");
+        return out;
+    }
+
+    /** API publik Pantau Boyolali: device_list JSON (nama, HLS, lat/lng, kecamatan). */
+    private static List<Camera> loadBoyolali() throws Exception {
+        Http.Res r = Http.get("https://pantau.boyolali.go.id/page/device_list",
+                Http.h("Accept", "application/json"), 20000, true);
+        if (!r.ok()) throw new IOException("Daftar Boyolali HTTP " + r.code);
+        JSONArray arr;
+        try {
+            String txt = r.text().trim();
+            if (txt.startsWith("[")) {
+                arr = new JSONArray(txt);
+            } else {
+                JSONObject root = new JSONObject(txt);
+                arr = root.optJSONArray("data");
+                if (arr == null) throw new IOException("Format Boyolali tidak dikenal");
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("JSON Boyolali rusak: " + e.getMessage());
+        }
+        List<Camera> out = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            Object del = o.opt("deleted_at");
+            if (del instanceof String && !((String) del).isEmpty()
+                    && !"null".equals(del)) continue;
+            if (!"1".equals(o.optString("isactive", ""))) continue;
+            String url = o.optString("url", "");
+            if (url.isEmpty()) continue;
+            Camera c = new Camera();
+            c.source = Src.BOYOLALI;
+            c.id = o.optString("id", String.valueOf(i + 1));
+            c.name = o.optString("device", "Kamera " + c.id).trim();
+            c.ket = o.optString("kecamatan", "Dishub Boyolali");
+            c.lat = parseDouble(o.optString("latitude", ""));
+            c.lng = parseDouble(o.optString("longitude", ""));
+            c.liveType = "hls";
+            c.liveUrl = url;
+            c.pageUrl = "https://pantau.boyolali.go.id/";
+            c.online = true;
+            c.onlineResmi = true;
+            if (!c.name.isEmpty()) out.add(c);
+        }
+        if (out.isEmpty()) throw new IOException("Daftar kamera Boyolali kosong");
+        return out;
+    }
+
+    /** API Pemkab Klaten (Origin resmi wajib): cameras/home HLS per titik. */
+    private static List<Camera> loadKlaten() throws Exception {
+        Http.Res r = Http.get(
+                "https://cctv-api.rpd.my.id/api/cameras/home?page=1&size=200",
+                Http.h("Origin", "https://cctv.klaten.go.id",
+                        "Referer", "https://cctv.klaten.go.id/",
+                        "Accept", "application/json"),
+                20000, true);
+        if (!r.ok()) throw new IOException("API Klaten HTTP " + r.code);
+        JSONArray arr;
+        try {
+            JSONObject root = new JSONObject(r.text());
+            arr = root.optJSONArray("data");
+            if (arr == null) throw new IOException("Format data Klaten tidak dikenal");
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("JSON Klaten rusak: " + e.getMessage());
+        }
+        List<Camera> filtered = new ArrayList<>();
+        List<Camera> all = new ArrayList<>();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            String url = o.optString("url_stream", "");
+            if (url.isEmpty()) continue;
+            Camera c = new Camera();
+            c.source = Src.KLATEN;
+            c.id = o.optString("id", String.valueOf(i + 1));
+            c.name = o.optString("name", "Kamera " + c.id).trim();
+            JSONObject grp = o.optJSONObject("camera_group");
+            c.ket = grp != null ? grp.optString("name", "Pemkab Klaten") : "Pemkab Klaten";
+            c.lat = parseDouble(o.optString("latitude", ""));
+            c.lng = parseDouble(o.optString("longitude", ""));
+            c.liveType = "hls";
+            c.liveUrl = url;
+            c.pageUrl = "https://cctv.klaten.go.id/";
+            c.online = null;
+            if (!c.name.isEmpty()) all.add(c);
+            if ("5".equals(String.valueOf(o.opt("domain_id")))) filtered.add(c);
+        }
+        List<Camera> out = !filtered.isEmpty() ? filtered : all;
+        if (out.isEmpty()) throw new IOException("Daftar kamera Klaten kosong");
+        return out;
+    }
+
+    /**
+     * Sragen belum menyediakan daftar kamera web publik yang dapat dipantau;
+     * yang resmi & terverifikasi adalah kanal YouTube Dishub Sragen (live).
+     * Hanya satu entri jujur ini yang ditampilkan — tidak mengarang titik kamera.
+     */
+    private static List<Camera> loadSragen() {
+        List<Camera> out = new ArrayList<>();
+        Camera c = new Camera();
+        c.source = Src.SRAGEN;
+        c.id = "live";
+        c.name = "Dishub Sragen (YouTube Live)";
+        c.ket = "YouTube resmi";
+        c.liveType = "iframe";
+        c.liveUrl = "https://www.youtube.com/@dishubsragenofficial/live";
+        c.pageUrl = c.liveUrl;
+        c.online = null;
+        out.add(c);
+        return out;
+    }
+
+    private static String field(String block, String regex) {
+        Matcher m = Pattern.compile(regex).matcher(block);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private static double parseDouble(String s) {
+        if (s == null) return Double.NaN;
+        try {
+            double v = Double.parseDouble(s.trim());
+            return v == 0.0 ? Double.NaN : v;
+        } catch (Exception e) {
+            return Double.NaN;
+        }
+    }
+
     private static final String[] WONO_FALLBACK = {
             "BKPSDM", "Disnaker", "DPRD", "Giri Krida Bakti", "Giriwono Utara",
             "GudangSeng Barat", "GudangSeng Timur", "Klampisan Selatan", "Krisak Barat",
@@ -277,6 +474,8 @@ public final class Repo {
 
     public static final class Result {
         public boolean ok;
+        /** Bila true, kegagalan uji tidak membalik status resmi (mis. portal Solo LIVE). */
+        public boolean keepOnline;
         public long ms;
         public int code;
         public String error;
@@ -287,11 +486,39 @@ public final class Repo {
         Result out = new Result();
         Http.Res r;
 
-        if (Src.WONOGIRI.equals(c.source)) {
-            String url = c.pageUrl == null ? WONO_PAGE : c.pageUrl;
-            r = Http.get(url, Http.h("Accept", "text/html"), 8000, false);
+        if ("hls".equals(c.liveType)) {
+            java.util.Map<String, String> hdrs = Src.KARANGANYAR.equals(c.source)
+                    ? Http.h("Referer", KRA_SITE + "/",
+                            "Origin", KRA_SITE, "Accept", "application/vnd.apple.mpegurl")
+                    : Http.h("Accept", "application/vnd.apple.mpegurl");
+            boolean insecure = Src.BOYOLALI.equals(c.source) || Src.KLATEN.equals(c.source);
+            r = Http.get(c.liveUrl, hdrs, 9000, insecure);
             out.code = r.code;
             out.ms = r.ms;
+            String body = r.text();
+            out.ok = r.error == null && r.code == 200 && body.contains("#EXTM3U");
+            if (!out.ok) {
+                out.error = r.error != null ? r.error
+                        : (r.code == 200 ? "Playlist bukan HLS" : ("HTTP " + r.code));
+            }
+            return out;
+        }
+
+        if ("iframe".equals(c.liveType)) {
+            String url = c.pageUrl == null ? WONO_PAGE : c.pageUrl;
+            r = Http.get(url, Http.h("Accept", "text/html"), 12000, false);
+            out.code = r.code;
+            out.ms = r.ms;
+            if (Src.SRAGEN.equals(c.source)) {
+                String body = r.text();
+                out.ok = r.error == null && r.code == 200
+                        && body.contains("\"isLiveNow\":true");
+                if (!out.ok) {
+                    out.error = r.error != null ? r.error
+                            : "Live YouTube sedang tidak siaran";
+                }
+                return out;
+            }
             out.ok = r.error == null && r.code > 0 && r.code < 500 && r.code != 404;
             if (!out.ok) out.error = r.error != null ? r.error : ("HTTP " + r.code);
             return out;
@@ -309,6 +536,11 @@ public final class Repo {
             }
         }
         out.ok = false;
+        // Portal Solo menandai LIVE; thumbnail yang lambat/gagal dibuat server
+        // tidak boleh membalik kamera LIVE menjadi "0 aktif" di aplikasi.
+        if (Src.SOLO.equals(c.source) && c.onlineResmi == Boolean.TRUE) {
+            out.keepOnline = true;
+        }
         out.error = r.error != null ? r.error
                 : (r.ok() ? "Bukan gambar kamera" : ("HTTP " + r.code));
         return out;
@@ -329,7 +561,7 @@ public final class Repo {
 
         // Solo
         String url = thumbnailSolo(c.name) + "?t=" + System.currentTimeMillis();
-        return Http.get(url, Http.h("Referer", SOLO_REF, "Accept", "image/jpeg"), 6000, false);
+        return Http.get(url, Http.h("Referer", SOLO_REF, "Accept", "image/jpeg"), 12000, false);
     }
 
     /** Sama seperti pemutar web Dishub: skala penuh (100) agar tajam di layar HP. */

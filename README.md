@@ -7,6 +7,25 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.4
+
+- **Header ringkas**: breadcrumb "CCTV Soloraya › Kota" + hitungan kecil yang bisa diklik
+  (`43 aktif` / `3 off` mengarah ke filter Aktif/Nonaktif; tap judul memilih kota;
+  tekan lama memilih tab). Blok statistik/chips lama dihapus — grid langsung terlihat.
+- **Anti-jitter**: header tidak lagi berubah saat scroll (penyebab geser naik-turun).
+- **Kota baru**: Karanganyar (Diskominfo, HLS+koordinat, fallback dashboard resmi),
+  Boyolali (API Pantau Boyolali, HLS+koordinat), Klaten (API Pemkab, HLS),
+  Sragen (YouTube resmi Dishub — jujur bila sedang tidak live).
+- **Solo diperbaiki**: URL kanonik `/cctv` + `Http.get` mengikuti redirect lintas-protokol;
+  portal LIVE tidak lagi dibalik oleh thumbnail yang lambat.
+- **Info untuk Kamu** (bukan detail internal): cuaca kota/titik dari Open-Meteo +
+  rekomendasi tontonan terbawah di Tentang/Setelan/player — tanpa istilah teknis otak.
+- **Popup promo profesional** 1× sehari (kartu gradien + tombol WA + tutup ✕).
+- **Presence**: chip "🟢 N online" pojok kanan atas — jumlah pengguna APK yang sedang
+  membuka aplikasi (server `server.js` `/api/presence/*`, atau mode peer MQTT publik
+  bila URL server belum diset di `PresenceClient.HTTP_BASE_URL`).
+- **Tema terang**, grid 2 kolom, menu bawah mengambang, CCTV Terdekat (izin lokasi).
+
 ## Fitur v1.3
 
 - **Tema terang** yang eye-catching (background biru sangat muda, kartu putih,
@@ -52,7 +71,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.3.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.4.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)

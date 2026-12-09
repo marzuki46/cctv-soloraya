@@ -260,12 +260,12 @@ public class NearbyActivity extends Activity {
                         + "(tab Sukoharjo) agar titik & koordinatnya tersimpan, lalu kembali ke sini.");
             } else if (loc == null) {
                 tvInfo.setText(withCoords + " kamera berkoordinat (Sukoharjo) ditampilkan "
-                        + "urut nama. Jarak memerlukan izin lokasi. Solo/Wonogiri belum "
+                        + "urut nama. Jarak memerlukan izin lokasi. Solo, Wonogiri, Klaten, dan Sragen belum "
                         + "menyediakan koordinat per kamera di sumber publik.");
             } else {
                 tvInfo.setText(withCoords + " kamera berkoordinat terdekat dari lokasimu. "
                         + "Jarak dihitung haversine dari koordinat publik Dishub. "
-                        + "Solo/Wonogiri belum punya koordinat per titik, jadi tidak dikarang.");
+                        + "Solo, Wonogiri, Klaten, dan Sragen belum punya koordinat per titik, jadi tidak dikarang.");
             }
         }
 
