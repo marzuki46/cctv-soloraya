@@ -1,5 +1,7 @@
 package id.cctv.jateng;
 
+import android.util.Log;
+
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -19,6 +21,11 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.net.ssl.SNIHostName;
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
 /**
  * Presence: menghitung pengguna APK yang sedang membuka aplikasi (pojok kanan atas).
  *
@@ -36,6 +43,7 @@ public final class PresenceClient {
 
     private static final String MQTT_HOST = "test.mosquitto.org";
     private static final int MQTT_PORT = 1883;
+    private static final int MQTTS_PORT = 8883;
     private static final String MQTT_TOPIC = "cctv-soloraya/presence/v1";
     private static final long WINDOW_MS = 90_000L;
     private static final long HEARTBEAT_MS = 30_000L;
@@ -83,8 +91,9 @@ public final class PresenceClient {
     public synchronized void start() {
         if (running) return;
         running = true;
-        seen.put(installId, System.currentTimeMillis());
-        reportCount();
+        // Sengaja tidak memasang diri sendiri di peta seen sebelum benar-benar
+        // tersambung: chip menampilkan "…" sampai koneksi pertama berhasil,
+        // bukan angka 1 palsu saat offline/terputus.
         String base = HTTP_BASE_URL == null ? "" : HTTP_BASE_URL.trim();
         thread = new Thread(() -> {
             if (!base.isEmpty()) httpLoop(base.replaceAll("/+$", ""));
@@ -183,17 +192,25 @@ public final class PresenceClient {
         while (running) {
             Socket s = null;
             try {
-                s = new Socket(MQTT_HOST, MQTT_PORT);
+                s = connectSocket();
                 socket = s;
                 s.setSoTimeout(3000);
                 OutputStream out = s.getOutputStream();
                 DataInputStream in = new DataInputStream(s.getInputStream());
 
                 sendConnect(out);
-                byte[] connack = readPacket(in);
-                if (connack == null || (connack.length > 0 && (connack[0] & 0xF0) != 0x20)) {
-                    throw new Exception("CONNACK tidak valid");
+                Packet connack = readPacketFull(in);
+                if (connack == null || connack.type != 2
+                        || connack.payload == null || connack.payload.length < 2
+                        || connack.payload[1] != 0) {
+                    throw new Exception("CONNACK ditolak: "
+                            + (connack == null ? "null"
+                            : "type=" + connack.type + " code="
+                            + (connack.payload == null || connack.payload.length < 2
+                            ? "?" : connack.payload[1])));
                 }
+                Log.i("CCTV-Presence", "terhubung ke broker " + MQTT_HOST
+                        + " port " + s.getPort());
                 sendSubscribe(out);
                 publishHeartbeat(out);
                 seen.put(installId, System.currentTimeMillis());
@@ -218,7 +235,12 @@ public final class PresenceClient {
                     if (p.type == 3) handlePublish(p.payload);
                     reportCount();
                 }
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                Log.w("CCTV-Presence", "koneksi putus, coba lagi: " + e.getMessage());
+                synchronized (seen) {
+                    seen.clear();
+                }
+                reportCount();
             } finally {
                 socket = null;
                 if (s != null) {
@@ -244,6 +266,28 @@ public final class PresenceClient {
                 if (id.length() <= 80) seen.put(id, System.currentTimeMillis());
             }
         } catch (Exception ignored) {
+        }
+    }
+
+    /** Utamakan MQTT-TLS (8883, tidak mudah diblokir carrier), fallback polos 1883. */
+    private Socket connectSocket() throws Exception {
+        try {
+            SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
+            SSLSocket tls = (SSLSocket) factory.createSocket(MQTT_HOST, MQTTS_PORT);
+            try {
+                SSLParameters params = tls.getSSLParameters();
+                params.setServerNames(
+                        Collections.singletonList(new SNIHostName(MQTT_HOST)));
+                tls.setSSLParameters(params);
+            } catch (Exception ignored) {
+            }
+            tls.startHandshake();
+            Log.i("CCTV-Presence", "MQTT TLS terhubung");
+            return tls;
+        } catch (Exception tlsErr) {
+            Log.w("CCTV-Presence", "TLS gagal (" + tlsErr.getMessage()
+                    + "), fallback MQTT polos");
+            return new Socket(MQTT_HOST, MQTT_PORT);
         }
     }
 

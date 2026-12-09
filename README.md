@@ -7,6 +7,14 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
+## Fitur v1.9
+
+- **Presence diperbaiki**: bug parser CONNACK membuat koneksi MQTT selalu gagal
+  (chip terkunci di angka lokal "1"). Kini koneksi diverifikasi dengan benar,
+  diutamakan MQTT-TLS (port 8883) dengan fallback polos (1883), dan hitungan
+  hanya muncul setelah benar-benar tersambung ke broker (tidak lagi angka palsu
+  saat offline). Terverifikasi multi-peer dari emulator + publisher eksternal.
+
 ## Fitur v1.8
 
 - **Endpoint publik non-resmi Sukoharjo**: kamera tol Solo–Ngawi terdekat
@@ -140,7 +148,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.8.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.9.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)
