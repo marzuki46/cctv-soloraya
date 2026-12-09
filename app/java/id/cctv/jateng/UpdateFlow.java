@@ -60,7 +60,12 @@ public final class UpdateFlow {
                 act.runOnUiThread(() -> {
                     if (act.isFinishing()) return;
                     if (status != null) status.setText(message);
-                    Toast.makeText(act, message, Toast.LENGTH_LONG).show();
+                    // Dialog persisten (bukan Toast sekilas) agar kegagalan terbaca jelas.
+                    new AlertDialog.Builder(act)
+                            .setTitle("Perbarui Aplikasi")
+                            .setMessage(message)
+                            .setPositiveButton("Tutup", null)
+                            .show();
                 });
             }
         });

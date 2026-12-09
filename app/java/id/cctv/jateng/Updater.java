@@ -7,6 +7,7 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -108,6 +109,7 @@ public final class Updater {
                                 "X-GitHub-Api-Version", "2022-11-28"),
                         15000, false);
                 if (r.error != null || r.code != 200) {
+                    Log.e("CCTV-Updater", "HTTP " + r.code + " error=" + r.error);
                     if (cb != null) {
                         cb.onError("Tidak dapat memeriksa pembaruan (HTTP " + r.code
                                 + (r.error != null ? " · " + r.error : "") + ")."
@@ -165,7 +167,10 @@ public final class Updater {
                             + ", rilis " + info.tag + ").";
                 }
                 if (cb != null) cb.onResult(info, msg);
+                Log.i("CCTV-Updater", "check ok tag=" + info.tag
+                        + " current=" + info.currentVersion + " newer=" + info.newer);
             } catch (Exception e) {
+                Log.e("CCTV-Updater", "check gagal: " + e.getMessage(), e);
                 if (cb != null) {
                     cb.onError("Pemeriksaan pembaruan gagal: " + e.getMessage());
                 }
