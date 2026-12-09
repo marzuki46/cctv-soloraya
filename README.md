@@ -100,6 +100,28 @@ Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 > Tetap Java (bukan rewrite Kotlin) agar pipeline manual `build.ps1` (aapt2 → javac → d8)
 > tetap jalan tanpa Gradle. Modul baru terpisah rapi dan siap diporting ke Kotlin bila perlu.
 
+## Cara Pasang (dengan foto)
+
+1. Unduh `CCTV-Soloraya-v1.7.apk` dari Release, atau ketuk **Perbarui** di halaman
+   Tentang aplikasi lama (unduhan memakai koneksi internet).
+2. Bila Android meminta izin, aktifkan **“Izinkan dari sumber ini”** untuk browser /
+   CCTV Soloraya (sekali saja, hanya saat memasang dari file unduhan).
+3. Ketuk **Instal** pada layar pemasang Android:
+
+   ![Langkah instalasi](docs/install/01-layar-instalasi.jpg)
+
+4. Bila muncul pemindaian **Google Play Protect**: ketuk **Pindai aplikasi**, tunggu
+   hingga tertulis **“Aplikasi ini tampak aman”** (jangan ketuk Batal / Jangan instal),
+   lalu ketuk **Instal**. Pemindaian bisa memerlukan beberapa detik.
+5. Setelah selesai (“App installed”), ketuk **Open / Buka**:
+
+   ![Instalasi selesai](docs/install/02-selesai.jpg)
+
+6. Aplikasi terbuka di Beranda. Data (favorit, pengaturan kota/kamera) dari versi
+   sebelumnya **tidak hilang** saat update menimpa:
+
+   ![Beranda CCTV Soloraya](docs/install/03-beranda.jpg)
+
 ## Build
 
 Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
