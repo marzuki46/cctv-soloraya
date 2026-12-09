@@ -7,7 +7,7 @@ ping latensi, lalu putar live (MJPEG Sukoharjo, FLV Solo, pemutar resmi Wonogiri
 Repo: <https://github.com/marzuki46/cctv-soloraya>
 Rilis & APK terbaru: <https://github.com/marzuki46/cctv-soloraya/releases>
 
-## Fitur v1.1
+## Fitur v1.2
 
 - **Pengaturan** (ikon gerigi di header): kota mana yang ditampilkan, kamera mana saja
   yang diaktifkan/disembunyikan. Tersimpan di **SQLite** HP pengguna.
@@ -40,7 +40,7 @@ Prasyarat: JDK 17, Android SDK platform 35 + build-tools 35.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\acer\cctv-android\build.ps1"
-# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.1.apk (debug-signed)
+# output: C:\Users\acer\cctv-android\CCTV-Soloraya-v1.2.apk (debug-signed)
 ```
 
 ## Rilis GitHub (untuk tombol Perbarui)
