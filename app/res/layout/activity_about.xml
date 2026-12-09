@@ -78,7 +78,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:lineSpacingExtra="3dp"
                 android:text="@string/promo_judul"
-                android:textColor="@color/text"
+                android:textColor="#FFFFFF"
                 android:textSize="21sp" />
 
             <TextView
@@ -114,7 +114,7 @@
                 android:layout_marginTop="10dp"
                 android:gravity="center"
                 android:text="@string/promo_kontak"
-                android:textColor="@color/muted"
+                android:textColor="#BFD9FF"
                 android:textSize="11.5sp" />
         </LinearLayout>
 
@@ -398,7 +398,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:text="🧠 Otak Aplikasi — Anti-Halusinasi"
-                android:textColor="@color/text"
+                android:textColor="#FFFFFF"
                 android:textSize="14sp" />
 
             <TextView

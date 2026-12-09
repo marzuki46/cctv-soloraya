@@ -20,8 +20,8 @@ public class AboutActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(0xFF0A1424);
-        getWindow().setNavigationBarColor(0xFF070D18);
+        getWindow().setStatusBarColor(0xFFFFFFFF);
+        getWindow().setNavigationBarColor(0xFFF4F7FC);
         setContentView(R.layout.activity_about);
         db = CctvDatabase.get(this);
 

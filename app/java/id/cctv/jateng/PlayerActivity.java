@@ -56,6 +56,9 @@ public class PlayerActivity extends Activity {
     private String liveType = "mjpeg";
     private String liveUrl = "";
     private String pageUrl = "";
+    private String youtubeUrl = "";
+    private String twitchUrl = "";
+    private String playerMode = "mjpeg";
     private long ping = -1;
 
     private long endAt;
@@ -122,6 +125,9 @@ public class PlayerActivity extends Activity {
         if (liveType.isEmpty()) liveType = "mjpeg";
         liveUrl = safe(getIntent().getStringExtra("liveUrl"));
         pageUrl = safe(getIntent().getStringExtra("pageUrl"));
+        youtubeUrl = safe(getIntent().getStringExtra("youtubeUrl"));
+        twitchUrl = safe(getIntent().getStringExtra("twitchUrl"));
+        playerMode = liveType;
         ping = getIntent().getLongExtra("ping", -1);
 
         TextView title = findViewById(R.id.tvTitle);
@@ -190,8 +196,68 @@ public class PlayerActivity extends Activity {
         });
 
         setupWeb();
+        setupSourceTabs();
         barCountdown.setMax(180);
         mulai();
+    }
+
+    /** Tab sumber ala web Dishub: Server Dishub / YouTube / Twitch (bila tersedia). */
+    private Button btnSrcServer;
+    private Button btnSrcYoutube;
+    private Button btnSrcTwitch;
+
+    private void setupSourceTabs() {
+        View srcRow = findViewById(R.id.srcRow);
+        btnSrcServer = findViewById(R.id.btnSrcServer);
+        btnSrcYoutube = findViewById(R.id.btnSrcYoutube);
+        btnSrcTwitch = findViewById(R.id.btnSrcTwitch);
+        if (srcRow == null || btnSrcServer == null) return;
+        if (!"mjpeg".equals(liveType)) return;
+        srcRow.setVisibility(View.VISIBLE);
+        if (btnSrcYoutube != null) {
+            btnSrcYoutube.setVisibility(youtubeUrl.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        if (btnSrcTwitch != null) {
+            btnSrcTwitch.setVisibility(twitchUrl.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+        styleSourceTabs();
+        btnSrcServer.setOnClickListener(v -> {
+            if ("mjpeg".equals(playerMode)) return;
+            playerMode = "mjpeg";
+            styleSourceTabs();
+            mulai();
+        });
+        if (btnSrcYoutube != null) {
+            btnSrcYoutube.setOnClickListener(v -> {
+                if ("youtube".equals(playerMode)) return;
+                playerMode = "youtube";
+                styleSourceTabs();
+                mulai();
+            });
+        }
+        if (btnSrcTwitch != null) {
+            btnSrcTwitch.setOnClickListener(v -> {
+                if ("twitch".equals(playerMode)) return;
+                playerMode = "twitch";
+                styleSourceTabs();
+                mulai();
+            });
+        }
+    }
+
+    private void styleSourceTabs() {
+        styleSrcButton(btnSrcServer, "mjpeg");
+        styleSrcButton(btnSrcYoutube, "youtube");
+        styleSrcButton(btnSrcTwitch, "twitch");
+    }
+
+    private void styleSrcButton(Button b, String mode) {
+        if (b == null) return;
+        boolean active = mode.equals(playerMode);
+        b.setBackgroundResource(active ? R.drawable.bg_btn : R.drawable.bg_btn_ghost);
+        b.setTextColor(active ? Color.WHITE : getResources().getColor(R.color.text));
+        b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                active ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
     }
 
     /**
@@ -262,7 +328,10 @@ public class PlayerActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith("about:")) return;
-                if ("iframe".equals(liveType)) {
+                if ("youtube".equals(playerMode) || "twitch".equals(playerMode)) {
+                    ui.removeCallbacks(watchdog);
+                    hideLoading();
+                } else if ("iframe".equals(liveType)) {
                     ui.removeCallbacks(watchdog);
                     hideLoading();
                     installIframeVideoMonitor(view);
@@ -313,7 +382,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void attempt() {
-        if ("mjpeg".equals(liveType)) {
+        if ("mjpeg".equals(playerMode)) {
             mjpeg.setVisibility(View.VISIBLE);
             web.setVisibility(View.GONE);
             pool.execute(() -> {
@@ -342,7 +411,25 @@ public class PlayerActivity extends Activity {
                             });
                 });
             });
-        } else if ("flv".equals(liveType)) {
+        } else if ("youtube".equals(playerMode)) {
+            mjpeg.setVisibility(View.GONE);
+            web.setVisibility(View.VISIBLE);
+            String sep = youtubeUrl.contains("?") ? "&" : "?";
+            String url = youtubeUrl + sep
+                    + "autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&controls=0&disablekb=1";
+            web.loadUrl(url);
+        } else if ("twitch".equals(playerMode)) {
+            mjpeg.setVisibility(View.GONE);
+            web.setVisibility(View.VISIBLE);
+            String parent = "localhost";
+            try {
+                android.net.Uri u = android.net.Uri.parse(pageUrl);
+                if (u.getHost() != null) parent = u.getHost();
+            } catch (Exception ignored) {
+            }
+            String sep = twitchUrl.contains("?") ? "&" : "?";
+            web.loadUrl(twitchUrl + sep + "parent=" + parent + "&muted=true&autoplay=true");
+        } else if ("flv".equals(playerMode)) {
             mjpeg.setVisibility(View.GONE);
             web.setVisibility(View.VISIBLE);
             String url = "file:///android_asset/player.html?u=" + Repo.enc(liveUrl);

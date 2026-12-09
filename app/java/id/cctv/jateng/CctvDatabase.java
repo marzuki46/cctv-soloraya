@@ -26,7 +26,7 @@ import java.util.Set;
 public final class CctvDatabase extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "cctv_jateng.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
 
     private static CctvDatabase instance;
 
@@ -52,6 +52,10 @@ public final class CctvDatabase extends SQLiteOpenHelper {
                 + "ping_ms INTEGER,"
                 + "enabled INTEGER NOT NULL DEFAULT 1,"
                 + "favorite INTEGER NOT NULL DEFAULT 0,"
+                + "lat REAL,"
+                + "lng REAL,"
+                + "youtube TEXT,"
+                + "twitch TEXT,"
                 + "last_seen INTEGER NOT NULL DEFAULT 0,"
                 + "updated_at INTEGER NOT NULL DEFAULT 0)");
 
@@ -84,9 +88,12 @@ public final class CctvDatabase extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // v1 adalah versi pertama; migrasi masa depan dibuat eksplisit per versi.
-        if (oldVersion < 1) {
-            onCreate(db);
+        if (oldVersion < 2) {
+            // v2: koordinat publik Dishub (Sukoharjo) + embed YouTube/Twitch per kamera.
+            db.execSQL("ALTER TABLE cameras ADD COLUMN lat REAL");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN lng REAL");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN youtube TEXT");
+            db.execSQL("ALTER TABLE cameras ADD COLUMN twitch TEXT");
         }
     }
 
@@ -119,6 +126,10 @@ public final class CctvDatabase extends SQLiteOpenHelper {
         v.put("ping_ms", c.pingMs == null ? null : c.pingMs);
         v.put("enabled", enabled ? 1 : 0);
         v.put("favorite", fav ? 1 : 0);
+        v.put("lat", c.hasCoords() ? c.lat : null);
+        v.put("lng", c.hasCoords() ? c.lng : null);
+        v.put("youtube", c.youtubeUrl == null ? "" : c.youtubeUrl);
+        v.put("twitch", c.twitchUrl == null ? "" : c.twitchUrl);
         v.put("last_seen", System.currentTimeMillis());
         v.put("updated_at", System.currentTimeMillis());
         db.insertWithOnConflict("cameras", null, v, SQLiteDatabase.CONFLICT_REPLACE);
@@ -141,7 +152,8 @@ public final class CctvDatabase extends SQLiteOpenHelper {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cur = db.query("cameras",
                 new String[]{"cam_key", "source", "cam_id", "name", "online",
-                        "ping_ms", "enabled", "favorite", "last_seen"},
+                        "ping_ms", "enabled", "favorite", "last_seen",
+                        "lat", "lng", "youtube", "twitch"},
                 null, null, null, null, "source ASC, name ASC", null);
         try {
             while (cur.moveToNext()) {
@@ -153,6 +165,10 @@ public final class CctvDatabase extends SQLiteOpenHelper {
                 if (!cur.isNull(5)) c.pingMs = cur.getLong(5);
                 c.enabled = cur.getInt(6) != 0;
                 c.favorite = cur.getInt(7) != 0;
+                if (!cur.isNull(9)) c.lat = cur.getDouble(9);
+                if (!cur.isNull(10)) c.lng = cur.getDouble(10);
+                c.youtubeUrl = cur.isNull(11) ? "" : cur.getString(11);
+                c.twitchUrl = cur.isNull(12) ? "" : cur.getString(12);
                 out.add(c);
             }
         } finally {

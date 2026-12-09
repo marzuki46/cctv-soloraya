@@ -134,7 +134,7 @@ public class MjpegView extends View {
                     len = rest;
 
                     BitmapFactory.Options opt = new BitmapFactory.Options();
-                    opt.inPreferredConfig = Bitmap.Config.RGB_565;
+                    // Warna penuh (ARGB_8888 bawaan) — RGB_565 membuat gambar berbintik/berkurang.
                     Bitmap frame = null;
                     try {
                         frame = BitmapFactory.decodeByteArray(jpg, 0, jpg.length, opt);
@@ -144,8 +144,14 @@ public class MjpegView extends View {
                     if (frame != null && running) {
                         final Bitmap f = frame;
                         post(() -> {
-                            if (!running) return;
+                            if (!running) {
+                                if (!f.isRecycled()) f.recycle();
+                                return;
+                            }
+                            Bitmap prev = bmp;
                             bmp = f;
+                            // Aman: post() & onDraw sama-sama di UI thread.
+                            if (prev != null && prev != f && !prev.isRecycled()) prev.recycle();
                             invalidate();
                             if (listener != null) listener.onFrame();
                         });
@@ -192,7 +198,9 @@ public class MjpegView extends View {
         float vh = getHeight();
         if (vw <= 0 || vh <= 0) return;
 
-        float scale = Math.max(vw / b.getWidth(), vh / b.getHeight());
+        // Contain (letterbox hitam seperti web) — bukan center-crop yang memotong
+        // pinggir gambar (timestamp kamera) dan memperbesar piksel hingga pecah.
+        float scale = Math.min(vw / b.getWidth(), vh / b.getHeight());
         float w = b.getWidth() * scale;
         float h = b.getHeight() * scale;
         dst.set((vw - w) / 2f, (vh - h) / 2f, (vw + w) / 2f, (vh + h) / 2f);

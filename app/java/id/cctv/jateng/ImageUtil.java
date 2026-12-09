@@ -24,7 +24,7 @@ public final class ImageUtil {
 
         BitmapFactory.Options opt = new BitmapFactory.Options();
         opt.inSampleSize = sample;
-        opt.inPreferredConfig = Bitmap.Config.RGB_565;
+        // Tanpa RGB_565: thumbnail berwarna penuh seperti sumbernya.
         try {
             return BitmapFactory.decodeByteArray(jpg, 0, jpg.length, opt);
         } catch (OutOfMemoryError e) {

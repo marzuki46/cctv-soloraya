@@ -110,6 +110,15 @@ public final class Repo {
                     c.id = String.valueOf(o.optInt("id", i + 1));
                     c.name = o.optString("nama", "Kamera " + c.id).trim();
                     c.slug = o.optString("slug", "");
+                    try {
+                        c.lat = o.optDouble("lat", Double.NaN);
+                        c.lng = o.optDouble("lng", Double.NaN);
+                    } catch (Exception ignored) {
+                    }
+                    Object yt = o.opt("youtube");
+                    c.youtubeUrl = yt instanceof String ? (String) yt : "";
+                    Object tw = o.opt("twitch");
+                    c.twitchUrl = tw instanceof String ? (String) tw : "";
                     c.ket = "Dishub";
                     c.referer = SUKO_REF;
                     c.liveType = "mjpeg";
@@ -314,7 +323,7 @@ public final class Repo {
                 return r;
             }
             String url = SUKO_ZM + "/zm/cgi-bin/nph-zms?mode=single&monitor=" + enc(c.id)
-                    + "&scale=50&maxfps=5&buffer=1000&token=" + enc(tok);
+                    + "&scale=100&maxfps=5&buffer=1000&token=" + enc(tok);
             return Http.get(url, Http.h("Referer", SUKO_REF, "Accept", "image/jpeg"), 9000, false);
         }
 
@@ -323,9 +332,10 @@ public final class Repo {
         return Http.get(url, Http.h("Referer", SOLO_REF, "Accept", "image/jpeg"), 6000, false);
     }
 
+    /** Sama seperti pemutar web Dishub: skala penuh (100) agar tajam di layar HP. */
     public static String mjpegUrl(String id, String token) {
         return SUKO_ZM + "/zm/cgi-bin/nph-zms?mode=jpeg&monitor=" + enc(id)
-                + "&scale=50&maxfps=5&buffer=1000&token=" + enc(token);
+                + "&scale=100&maxfps=5&buffer=1000&token=" + enc(token);
     }
 
     public static Map<String, String> sukoHeaders() {

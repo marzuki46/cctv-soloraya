@@ -23,6 +23,17 @@ public class Camera {
     public Long pingMs;
     public String pingError;
 
+    /** Koordinat publik sumber (Sukoharjo punya lat/lng; Solo/Wonogiri belum). */
+    public double lat = Double.NaN;
+    public double lng = Double.NaN;
+    /** Embed YouTube/Twitch resmi Dishub bila tersedia (tab sumber di web). */
+    public String youtubeUrl = "";
+    public String twitchUrl = "";
+
+    public boolean hasCoords() {
+        return !Double.isNaN(lat) && !Double.isNaN(lng) && lat != 0.0 && lng != 0.0;
+    }
+
     public int imgState;        // 0 belum, 1 memuat, 2 siap, 3 gagal
 
     /** Diubah pengguna lewat Pengaturan (disimpan di SQLite). Default tampil. */

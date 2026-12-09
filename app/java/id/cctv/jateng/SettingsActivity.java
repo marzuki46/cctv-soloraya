@@ -34,8 +34,8 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(0xFF0A1424);
-        getWindow().setNavigationBarColor(0xFF070D18);
+        getWindow().setStatusBarColor(0xFFFFFFFF);
+        getWindow().setNavigationBarColor(0xFFF4F7FC);
         setContentView(R.layout.activity_settings);
 
         db = CctvDatabase.get(this);
@@ -158,7 +158,7 @@ public class SettingsActivity extends Activity {
     private TextView section(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(Color.parseColor("#EAF1FF"));
+        t.setTextColor(Color.parseColor("#12263F"));
         t.setTextSize(15f);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
                 android.graphics.Typeface.NORMAL));
@@ -168,7 +168,7 @@ public class SettingsActivity extends Activity {
     private TextView body(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(Color.parseColor("#8FA1BD"));
+        t.setTextColor(Color.parseColor("#58708F"));
         t.setTextSize(12.5f);
         t.setLineSpacing(0, 1.25f);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -183,7 +183,7 @@ public class SettingsActivity extends Activity {
         Button b = new Button(this);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextColor(Color.parseColor("#EAF1FF"));
+        b.setTextColor(Color.parseColor("#12263F"));
         b.setTextSize(12.5f);
         b.setBackgroundResource(R.drawable.bg_btn_ghost);
         b.setMinWidth(0);
@@ -228,7 +228,7 @@ public class SettingsActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView t = new TextView(this);
         t.setText(title);
-        t.setTextColor(Color.parseColor("#EAF1FF"));
+        t.setTextColor(Color.parseColor("#12263F"));
         t.setTextSize(13.5f);
         t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
                 android.graphics.Typeface.NORMAL));
@@ -236,7 +236,7 @@ public class SettingsActivity extends Activity {
         if (desc != null && !desc.isEmpty()) {
             TextView d = new TextView(this);
             d.setText(desc);
-            d.setTextColor(Color.parseColor("#8FA1BD"));
+            d.setTextColor(Color.parseColor("#58708F"));
             d.setTextSize(11.5f);
             texts.addView(d);
         }
@@ -267,7 +267,7 @@ public class SettingsActivity extends Activity {
 
             TextView head = new TextView(this);
             head.setText(Src.label(src) + " · " + group.size() + " kamera");
-            head.setTextColor(Color.parseColor("#3D9BFF"));
+            head.setTextColor(Color.parseColor("#1F6FEB"));
             head.setTextSize(12f);
             head.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
                     android.graphics.Typeface.NORMAL));
