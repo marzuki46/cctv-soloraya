@@ -268,10 +268,35 @@ public final class Repo {
         return new ArrayList<>(map.values());
     }
 
-    private static List<Camera> loadWonogiri() {
+    private static List<Camera> loadWonogiri() throws Exception {
+        // Halaman daftar sangat besar (±3,6 MB) dan kadang dibalik Cloudflare.
+        // Coba 3 kali; kalau tetap gagal, LEMPAR error agar aplikasi menampilkan
+        // cache/halaman gagal yang jujur — jangan pernah menyuntikkan kamera
+        // fallback yang menunjuk halaman daftar portal (website scrollable).
+        IOException last = null;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            if (attempt > 0) {
+                try {
+                    Thread.sleep(1200);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            List<Camera> out = fetchWonogiri();
+            if (!out.isEmpty()) return out;
+            last = new IOException("Daftar kamera Wonogiri kosong dari halaman resmi");
+        }
+        throw last != null ? last
+                : new IOException("Daftar kamera Wonogiri tidak terbaca");
+    }
+
+    private static List<Camera> fetchWonogiri() {
         List<Camera> out = new ArrayList<>();
         try {
-            Http.Res r = Http.get(WONO_PAGE, Http.h("Accept", "text/html"), 20000, true);
+            Http.Res r = Http.get(WONO_PAGE, Http.h(
+                    "Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language", "id-ID,id;q=0.9,en;q=0.8"), 30000, true);
             if (r.ok()) {
                 String html = r.text();
                 Matcher m = Pattern.compile(
@@ -297,21 +322,6 @@ public final class Repo {
                 out.addAll(map.values());
             }
         } catch (Exception ignored) {
-        }
-
-        if (out.isEmpty()) {
-            for (String name : WONO_FALLBACK) {
-                Camera c = new Camera();
-                c.source = Src.WONOGIRI;
-                c.id = name.replace(' ', '-').toLowerCase();
-                c.name = name;
-                c.ket = "Pemutar resmi";
-                c.liveType = "iframe";
-                c.liveUrl = WONO_PAGE;
-                c.pageUrl = WONO_PAGE;
-                c.online = null;
-                out.add(c);
-            }
         }
         return out;
     }
@@ -560,14 +570,6 @@ public final class Repo {
             return Double.NaN;
         }
     }
-
-    private static final String[] WONO_FALLBACK = {
-            "BKPSDM", "Disnaker", "DPRD", "Giri Krida Bakti", "Giriwono Utara",
-            "GudangSeng Barat", "GudangSeng Timur", "Klampisan Selatan", "Krisak Barat",
-            "Krisak Selatan", "Krisak Utara", "Ngadirojo Barat", "Ngadirojo Timur",
-            "Pokoh Barat", "Pokoh Selatan", "Ponten Barat", "Ponten Selatan",
-            "Ponten Timur", "Ponten Utara", "Simpang Giri Krida Bakti"
-    };
 
     /* --------------------------------------------------------------- uji kamera */
 

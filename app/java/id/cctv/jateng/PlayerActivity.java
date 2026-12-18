@@ -280,10 +280,16 @@ public class PlayerActivity extends Activity {
      */
     private void installIframeVideoMonitor(WebView view) {
         try {
+            // Halaman pemutar resmi DILARANG menggulir: kunci overflow dokumen
+            // (beberapa halaman resmi berupa website panjang yang bisa di-scroll),
+            // sembunyikan chrome halaman, dan paksa video selalu di tengah.
             String centerFn = "function __cctvCenter(doc){try{"
-                    + "var de=doc.documentElement;if(de){de.style.setProperty('height','100%','important');}"
+                    + "var de=doc.documentElement;if(de){"
+                    + "de.style.setProperty('height','100%','important');"
+                    + "de.style.setProperty('overflow','hidden','important');}"
                     + "var b=doc.body;if(b){b.style.setProperty('height','100%','important');"
                     + "b.style.setProperty('margin','0','important');"
+                    + "b.style.setProperty('overflow','hidden','important');"
                     + "b.style.setProperty('background','#000','important');}"
                     + "var vs=doc.querySelectorAll('video');"
                     + "for(var i=0;i<vs.length;i++){var v=vs[i];"
@@ -300,8 +306,12 @@ public class PlayerActivity extends Activity {
                     + "if(cd&&cd!==doc)__cctvCenter(cd);}catch(e2){}}"
                     + "}catch(e){}}"
                     + "__cctvCenter(document);";
+            // Dipanggil ulang tiap onPageFinished (mis. setelah tantangan
+            // Cloudflare → reload): reset timer agar monitoring dimulai segar.
             String js = centerFn
-                    + "(function(){if(window.__cctvWatch)return;window.__cctvWatch=1;"
+                    + "(function(){"
+                    + "if(window.__cctvTimer){clearInterval(window.__cctvTimer);"
+                    + "window.__cctvTimer=null;}"
                     + "var t0=Date.now();"
                     + "window.__cctvTimer=setInterval(function(){try{"
                     + "__cctvCenter(document);"
@@ -311,6 +321,10 @@ public class PlayerActivity extends Activity {
                     + "if(v.readyState>=2&&!v.paused&&!v.ended){playing=true;}}"
                     + "if(playing){clearInterval(window.__cctvTimer);"
                     + "if(window.Android&&Android.onPlaying)Android.onPlaying();return;}"
+                    + "if(vs.length===0&&Date.now()-t0>15000){"
+                    + "clearInterval(window.__cctvTimer);"
+                    + "if(window.Android&&Android.onError)Android.onError("
+                    + "'Halaman resmi tidak menampilkan video (kanal mungkin offline).');return;}"
                     + "if(bad||Date.now()-t0>30000){clearInterval(window.__cctvTimer);"
                     + "if(window.Android&&Android.onError)Android.onError("
                     + "'Pemutar resmi: media gagal dimuat (server/format).');}"

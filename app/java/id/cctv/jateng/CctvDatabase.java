@@ -33,8 +33,24 @@ public final class CctvDatabase extends SQLiteOpenHelper {
     public static synchronized CctvDatabase get(Context ctx) {
         if (instance == null) {
             instance = new CctvDatabase(ctx.getApplicationContext());
+            instance.purgePortalFallback();
         }
         return instance;
+    }
+
+    /**
+     * Buang baris fallback lama Wonogiri yang menunjuk ke halaman daftar portal
+     * (bukan pemutar kamera). Baris semacam ini membuat ketuk kartu membuka
+     * website yang bisa di-scroll, bukan video. Dijalankan sekali per proses.
+     */
+    private void purgePortalFallback() {
+        try {
+            getWritableDatabase().delete("cameras",
+                    "source=? AND page_url LIKE ?",
+                    new String[]{"wonogiri",
+                            "https://smartcity.wonogirikab.go.id%"});
+        } catch (Exception ignored) {
+        }
     }
 
     private CctvDatabase(Context ctx) {
@@ -156,11 +172,42 @@ public final class CctvDatabase extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
+            // Hapus baris lama satu sumber yang tidak ada lagi di daftar segar
+            // (mencegah duplikat/fallback basi menumpuk, mis. kamera Wonogiri).
+            java.util.Map<String, Set<String>> keep = new java.util.HashMap<>();
+            for (Camera c : cameras) {
+                if (c == null || c.source == null || c.key() == null) continue;
+                Set<String> s = keep.get(c.source);
+                if (s == null) {
+                    s = new HashSet<>();
+                    keep.put(c.source, s);
+                }
+                s.add(c.key());
+            }
+            for (java.util.Map.Entry<String, Set<String>> e : keep.entrySet()) {
+                Set<String> keys = e.getValue();
+                if (keys.isEmpty()) continue;
+                StringBuilder ph = new StringBuilder();
+                for (int i = 0; i < keys.size(); i++) {
+                    if (i > 0) ph.append(',');
+                    ph.append('?');
+                }
+                db.delete("cameras", "source=? AND cam_key NOT IN (" + ph + ")",
+                        concat(e.getKey(), keys));
+            }
             for (Camera c : cameras) upsertCamera(c);
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
         }
+    }
+
+    private static String[] concat(String source, Set<String> keys) {
+        String[] out = new String[keys.size() + 1];
+        out[0] = source;
+        int i = 1;
+        for (String k : keys) out[i++] = k;
+        return out;
     }
 
     public synchronized List<Camera> allCameras() {
